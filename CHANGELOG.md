@@ -6,6 +6,16 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.8] - 2026-12-01
+
+Storage schema **v7**, unchanged.
+
+### Fixed
+
+- **Finishing a workout with nothing recorded no longer depends on a popup.** That dialog sat
+  too high to reach. Finish now returns to My week, where the open workout is a card in the
+  list with Finish and Keep going.
+
 ## [1.10.7] - 2026-11-26
 
 Storage schema **v7**, unchanged.

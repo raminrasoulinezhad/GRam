@@ -320,16 +320,14 @@ describe('active workout screen', () => {
     expect(dialogOpen()).toBe(false);
   });
 
-  it('finishes a workout that has nothing recorded by dropping it', async () => {
+  it('sends a workout with nothing recorded back to My week', async () => {
     const sessionId = startWorkout();
     await renderScreen(<SessionScreen />);
 
     await fireEvent.press(screen.getByTestId('finish'));
-    expect(screen.getByText('Finish workout?')).toBeTruthy();
-    expect(screen.getByText(/will be dropped/)).toBeTruthy();
 
-    await confirmDialog();
-    expect(store().sessions.find((s) => s.id === sessionId)).toBeUndefined();
+    expect(dialogOpen()).toBe(false);
+    expect(store().sessions.find((s) => s.id === sessionId)).toBeDefined();
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
   });
 

@@ -32,6 +32,31 @@ beforeEach(() => {
   store().resetAll();
 });
 
+describe('a workout with nothing recorded', () => {
+  it('offers finish and keep going on the week screen, and finish drops it', async () => {
+    const planId = makePlan('monday', BENCH);
+    const sessionId = store().startSession(planId)!;
+    await renderScreen(<PlansScreen />);
+
+    expect(screen.getByTestId('empty-workout')).toBeTruthy();
+    expect(screen.getByText('Nothing recorded yet. Finish drops this workout.')).toBeTruthy();
+    expect(screen.queryByText('WORKOUT IN PROGRESS')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('finish-empty'));
+    expect(store().sessions.find((s) => s.id === sessionId)).toBeUndefined();
+  });
+
+  it('keeps going by opening the workout', async () => {
+    const planId = makePlan('monday', BENCH);
+    const sessionId = store().startSession(planId)!;
+    await renderScreen(<PlansScreen />);
+
+    await fireEvent.press(screen.getByTestId('resume-empty'));
+    expect(mockRouter.push).toHaveBeenCalledWith(`/session/${sessionId}`);
+    expect(store().sessions.find((s) => s.id === sessionId)).toBeDefined();
+  });
+});
+
 describe('the Plans screen layout', () => {
   it('puts the day picker after the plans, not above them', async () => {
     makePlan('monday', BENCH);

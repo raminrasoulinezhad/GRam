@@ -382,20 +382,10 @@ export default function SessionScreen() {
 
   async function handleFinish() {
     if (logged === 0) {
-      // Nothing was logged, so there is no workout to put in the log. Finishing still has to
-      // be possible: otherwise a session opened by mistake stays "in progress" until you
-      // record a set you did not do. Drop it, using the id of the session on screen.
-      const end = await confirm({
-        title: 'Finish workout?',
-        message: 'No sets were recorded, so this workout will be dropped rather than saved empty.',
-        confirmLabel: 'Finish',
-        cancelLabel: 'Keep going',
-        destructive: true,
-      });
-      if (end) {
-        discardSession(session.id);
-        router.replace('/');
-      }
+      // Nothing to save, and the question about dropping it lives on My week as a card in the
+      // list. A dialog here sits in the middle of the screen, which on a phone is either under
+      // the status bar or out of reach.
+      router.replace('/');
       return;
     }
     const ok = await confirm({

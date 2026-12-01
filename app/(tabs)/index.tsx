@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { exerciseName } from '@/catalog';
+import { countLoggedSets } from '@/analytics/volume';
 import { isPlanStale, weeksSince } from '@/analytics/planReview';
 import { relativeTime } from '@/lib/format';
 import { WEEKDAYS, WEEKDAY_LABEL, WEEKDAY_SHORT, type Weekday } from '@/store/types';
@@ -18,12 +19,14 @@ export default function PlansScreen() {
   const createPlan = useStore((s) => s.createPlan);
   const startSession = useStore((s) => s.startSession);
   const startEmptySession = useStore((s) => s.startEmptySession);
+  const discardSession = useStore((s) => s.discardSession);
 
   /*
    * Derived from the sessions rather than looked up by the pointer, so a workout outlives
    * losing its bookmark - see resumableSession for the cases where that happens.
    */
   const activeSession = resumableSession(sessions, activeSessionId);
+  const nothingRecorded = activeSession !== null && countLoggedSets(activeSession) === 0;
   const used = new Set(plans.map((p) => p.day));
   const free = WEEKDAYS.filter((d) => !used.has(d));
 
@@ -46,7 +49,27 @@ export default function PlansScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={s.content}>
-        {activeSession ? (
+        {activeSession && nothingRecorded ? (
+          <Card testID="empty-workout">
+            <Text style={s.resumeName}>{activeSession.planName}</Text>
+            <Dim>Nothing recorded yet. Finish drops this workout.</Dim>
+            <View style={s.emptyActions}>
+              <Button
+                label="Finish"
+                onPress={() => discardSession(activeSession.id)}
+                testID="finish-empty"
+              />
+              <Button
+                label="Keep going"
+                variant="secondary"
+                onPress={() => router.push(`/session/${activeSession.id}`)}
+                testID="resume-empty"
+              />
+            </View>
+          </Card>
+        ) : null}
+
+        {activeSession && !nothingRecorded ? (
           <Pressable onPress={() => router.push(`/session/${activeSession.id}`)}>
             <Card style={s.resume}>
               <View style={{ flex: 1 }}>
@@ -244,4 +267,5 @@ const s = StyleSheet.create({
   staleLabel: { flex: 1, color: theme.color.warn, fontSize: theme.font.tiny, fontWeight: '700' },
   preview: { color: theme.color.textDim, fontSize: theme.font.small, marginTop: theme.space(2) },
   planActions: { flexDirection: 'row', gap: theme.space(2), marginTop: theme.space(3) },
+  emptyActions: { gap: theme.space(2), marginTop: theme.space(3) },
 });
