@@ -80,17 +80,11 @@ export function releaseWalkAlive(): void {
 }
 
 /**
- * Tells the phone, out loud and in the shade, what to set the treadmill to.
- *
- * The service worker notification is what shows when this app is not the one on screen.
- * `new Notification` is dropped in that case. The vibrate pattern rides on the notification
- * because the page's own motor call does not run in the background.
- */
-/**
  * Cues the phone at the minute the treadmill should change.
  *
- * `soundOnly` is a cue the OS is already going to show, because it was scheduled ahead. Beeping
- * again while the app is in front is enough; a second notification would be the same sentence twice.
+ * Asked from the page, a notification waits until GRam is in front again. The service worker
+ * is what actually shows it, so the banner appears while another app is open. `soundOnly` is a
+ * cue the phone is already going to show on its own; beeping again while GRam is in front is enough.
  */
 export function postWalkCue(body: string, kind: BeepKind, opts?: { soundOnly?: boolean }): void {
   const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -165,37 +159,30 @@ export function askWalkNotifications(): void {
 async function showWalkNotification(body: string): Promise<void> {
   const Notify = notificationCtor();
   if (Notify === null || Notify.permission !== 'granted') return;
-  const options = {
-    body,
-    tag: 'gram-walk',
-    vibrate: NOTE_VIBRATE,
-    // Re-alert a notification that already has this tag, or the second part is silent.
-    renotify: true,
-  } as NotificationOptions;
+  // A new tag every time. The same tag is replaced in place and does not alert while this app
+  // is in the background, which is the banner that only appeared on the way back in.
+  const tag = `gram-walk-${Date.now()}`;
   try {
     const reg = await navigator.serviceWorker?.getRegistration?.();
+    if (reg?.active) {
+      reg.active.postMessage({ type: 'gram-walk-cue', body, tag });
+      return;
+    }
     if (reg) {
-      await reg.showNotification('Weird walking', options);
+      await reg.showNotification('Weird walking', {
+        body,
+        tag,
+        renotify: true,
+        vibrate: NOTE_VIBRATE,
+        icon: '/icons/icon-192.png',
+      } as NotificationOptions);
       return;
     }
   } catch {
-    // Some browsers reject the vibrate field. Try once more without it.
-    try {
-      const reg = await navigator.serviceWorker?.getRegistration?.();
-      if (reg) {
-        await reg.showNotification('Weird walking', {
-          body,
-          tag: 'gram-walk',
-          renotify: true,
-        } as NotificationOptions);
-        return;
-      }
-    } catch {
-      // Fall through to the page notification.
-    }
+    // Fall through to the page notification, which only shows while GRam is in front.
   }
   try {
-    new Notify('Weird walking', { body, tag: 'gram-walk' });
+    new Notify('Weird walking', { body, tag });
   } catch {
     // The on-screen line still says the same thing.
   }

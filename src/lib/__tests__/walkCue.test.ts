@@ -11,8 +11,8 @@ describe('a walk cue while another app is open', () => {
     }
   });
 
-  it('asks the service worker to show it, with a vibration the page itself cannot make', async () => {
-    const showNotification = jest.fn().mockResolvedValue(undefined);
+  it('asks the service worker to show it, so a hidden page does not hold the banner', async () => {
+    const postMessage = jest.fn();
     function Notify(this: unknown) {
       return undefined;
     }
@@ -20,25 +20,23 @@ describe('a walk cue while another app is open', () => {
     Object.defineProperty(Notify, 'requestPermission', { value: jest.fn() });
     globalThis.Notification = Notify as unknown as typeof Notification;
     const nav = globalThis.navigator as Navigator & {
-      serviceWorker?: { getRegistration?: () => Promise<{ showNotification: typeof showNotification }> };
+      serviceWorker?: { getRegistration?: () => Promise<{ active: { postMessage: typeof postMessage } }> };
     };
     const had = Object.prototype.hasOwnProperty.call(nav, 'serviceWorker');
     const prior = nav.serviceWorker;
     Object.defineProperty(nav, 'serviceWorker', {
       configurable: true,
-      value: { getRegistration: () => Promise.resolve({ showNotification }) },
+      value: { getRegistration: () => Promise.resolve({ active: { postMessage } }) },
     });
 
     postWalkCue('0–10 min. Set incline to 0° and speed to 3.0 mph.', 'go');
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(showNotification).toHaveBeenCalledWith(
-      'Weird walking',
+    expect(postMessage).toHaveBeenCalledWith(
       expect.objectContaining({
+        type: 'gram-walk-cue',
         body: '0–10 min. Set incline to 0° and speed to 3.0 mph.',
-        tag: 'gram-walk',
-        vibrate: [90, 60, 90],
       }),
     );
 

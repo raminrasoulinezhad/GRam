@@ -116,3 +116,28 @@ self.addEventListener('fetch', (event) => {
     ),
   );
 });
+
+/*
+ * A walk cue, shown from here rather than from the page.
+ *
+ * The page's own notification is held until GRam is in front again, which is why a change of
+ * incline used to arrive only when the user came back from another app. A service worker
+ * notification is the phone's, so it shows while Instagram or Gmail is on screen. The clock
+ * still lives in the page; this only delivers the banner.
+ */
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || data.type !== 'gram-walk-cue' || typeof data.body !== 'string') return;
+  const tag = typeof data.tag === 'string' ? data.tag : 'gram-walk';
+  const shown = (options) => self.registration.showNotification('Weird walking', options);
+  event.waitUntil(
+    shown({
+      body: data.body,
+      tag,
+      renotify: true,
+      silent: false,
+      vibrate: [90, 60, 90],
+      icon: '/icons/icon-192.png',
+    }).catch(() => shown({ body: data.body, tag, renotify: true, icon: '/icons/icon-192.png' })),
+  );
+});

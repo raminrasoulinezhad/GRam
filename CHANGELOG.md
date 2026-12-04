@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.15] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **A walk notification shows while another app is open.** The banner was waiting until GRam came back to the front. The service worker shows it at the minute the treadmill should change.
+
 ## [1.10.14] - 2026-12-04
 
 Storage schema **v8**, unchanged.
