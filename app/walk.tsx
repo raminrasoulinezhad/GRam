@@ -75,8 +75,8 @@ export default function WalkEditorScreen() {
 
         <View style={s.row}>
           <Text style={[s.head, s.time]}>Time</Text>
-          <Text style={[s.head, s.wheel]}>Slope</Text>
-          <Text style={[s.head, s.wheel]}>Speed</Text>
+          <Text style={[s.head, s.slope]}>Slope</Text>
+          <Text style={[s.head, s.speed]}>Speed</Text>
           <View style={s.remove} />
         </View>
         {walk.parts.map((part) => (
@@ -92,7 +92,7 @@ export default function WalkEditorScreen() {
                 testID={`walk-time-${part.id}`}
               />
             </View>
-            <View style={s.wheel}>
+            <View style={s.slope}>
               <WheelField
                 value={part.incline}
                 values={WALK_INCLINES}
@@ -103,7 +103,7 @@ export default function WalkEditorScreen() {
                 testID={`walk-incline-${part.id}`}
               />
             </View>
-            <View style={s.wheel}>
+            <View style={s.speed}>
               <WheelField
                 value={part.speedMph}
                 values={WALK_SPEEDS}
@@ -133,14 +133,14 @@ export default function WalkEditorScreen() {
           <Text style={s.label}>WHEN IT RUNS</Text>
           <View style={s.tableHead}>
             <Text style={[s.head, s.when]}>Start–end</Text>
-            <Text style={[s.head, s.col]}>Speed</Text>
-            <Text style={[s.head, s.col]}>Slope</Text>
+            <Text style={[s.head, s.speedCol]}>Speed</Text>
+            <Text style={[s.head, s.slopeCol]}>Slope</Text>
           </View>
           {walk.parts.map((part, index) => (
             <View key={part.id} style={s.tableRow}>
               <Text style={[s.cell, s.when]}>{partSpan(walk.parts, index)}</Text>
-              <Text style={[s.cell, s.col]}>{formatSpeed(part.speedMph)}</Text>
-              <Text style={[s.cell, s.col]}>{formatIncline(part.incline)}</Text>
+              <Text style={[s.cell, s.speedCol]}>{formatSpeed(part.speedMph)}</Text>
+              <Text style={[s.cell, s.slopeCol]}>{formatIncline(part.incline)}</Text>
             </View>
           ))}
         </Card>
@@ -175,8 +175,9 @@ const s = StyleSheet.create({
   },
   total: { color: theme.color.text, fontSize: theme.font.h1, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space(2) },
-  time: { flex: 1.1, minWidth: 0 },
-  wheel: { flex: 1, minWidth: 0 },
+  time: { flex: 2, minWidth: 0 },
+  slope: { flex: 2, minWidth: 0 },
+  speed: { flex: 5, minWidth: 0 },
   head: {
     color: theme.color.textFaint,
     fontSize: theme.font.tiny,
@@ -192,8 +193,9 @@ const s = StyleSheet.create({
     borderBottomColor: theme.color.border,
   },
   tableRow: { flexDirection: 'row', gap: theme.space(2), paddingTop: theme.space(2) },
-  when: { flex: 1.3 },
-  col: { flex: 1 },
+  when: { flex: 1.4 },
+  speedCol: { flex: 1.6 },
+  slopeCol: { flex: 0.8 },
   cell: { color: theme.color.text, fontSize: theme.font.small, fontWeight: '600' },
   remove: { width: 58, paddingVertical: theme.space(2) },
   removeLabel: { color: theme.color.danger, fontSize: theme.font.tiny, fontWeight: '700' },
