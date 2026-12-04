@@ -1,0 +1,179 @@
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Stack, router } from 'expo-router';
+import {
+  WALK_INCLINES,
+  WALK_MINUTES,
+  WALK_SPEEDS,
+  formatIncline,
+  formatSpeed,
+  walkMinutes,
+} from '@/lib/walk';
+import { useStore } from '@/store/useStore';
+import { Button, Card, Dim, Empty, Screen, ScreenFooter } from '@/ui/components';
+import { useConfirm } from '@/ui/confirm';
+import { useStartWalk } from '@/ui/useStartWalk';
+import { WheelField } from '@/ui/WheelField';
+import { theme } from '@/ui/theme';
+
+export default function WalkEditorScreen() {
+  const walk = useStore((s) => s.walk);
+  const active = useStore((s) => s.activeWalk);
+  const updateWalkPart = useStore((s) => s.updateWalkPart);
+  const addWalkPart = useStore((s) => s.addWalkPart);
+  const removeWalkPart = useStore((s) => s.removeWalkPart);
+  const moveWalkPart = useStore((s) => s.moveWalkPart);
+  const deleteWalk = useStore((s) => s.deleteWalk);
+  const start = useStartWalk();
+  const confirm = useConfirm();
+
+  if (!walk) {
+    return (
+      <Screen>
+        <Empty title="No walk yet" hint="Add Weird walking from My week." />
+      </Screen>
+    );
+  }
+
+  const total = walkMinutes(walk.parts);
+
+  async function handleDelete() {
+    if (useStore.getState().activeWalk) {
+      await confirm({
+        title: 'This walk is in progress',
+        message: 'Finish it before deleting the plan. The walk you are on is kept either way.',
+        confirmLabel: 'OK',
+        cancelLabel: null,
+      });
+      return;
+    }
+    const ok = await confirm({
+      title: 'Delete Weird walking?',
+      message: 'It leaves My week. Walks you have already finished stay in History.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
+    deleteWalk();
+    router.replace('/');
+  }
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: 'Weird walking' }} />
+      <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        <Card>
+          <Text style={s.label}>TOTAL</Text>
+          <Text style={s.total} testID="walk-total">{total} min</Text>
+          <Dim>
+            {walk.parts.length} part{walk.parts.length === 1 ? '' : 's'}. The total is the sum of
+            the times below.
+          </Dim>
+        </Card>
+
+        {active ? (
+          <Dim>This walk is in progress. Changes here apply the next time you start it.</Dim>
+        ) : null}
+
+        {walk.parts.map((part, index) => (
+          <Card key={part.id}>
+            <Text style={s.partName}>Part {index + 1}</Text>
+            <View style={s.wheels}>
+              <WheelField
+                value={part.minutes}
+                values={WALK_MINUTES}
+                onChange={(minutes) => updateWalkPart(part.id, { minutes })}
+                suffix="min"
+                title="Time"
+                compact
+                testID={`walk-time-${part.id}`}
+              />
+              <WheelField
+                value={part.incline}
+                values={WALK_INCLINES}
+                onChange={(incline) => updateWalkPart(part.id, { incline })}
+                format={formatIncline}
+                title="Incline"
+                compact
+                testID={`walk-incline-${part.id}`}
+              />
+              <WheelField
+                value={part.speedMph}
+                values={WALK_SPEEDS}
+                onChange={(speedMph) => updateWalkPart(part.id, { speedMph })}
+                format={formatSpeed}
+                title="Speed"
+                compact
+                testID={`walk-speed-${part.id}`}
+              />
+            </View>
+            <View style={s.partActions}>
+              <Button
+                label="Up"
+                variant="secondary"
+                disabled={index === 0}
+                onPress={() => moveWalkPart(part.id, -1)}
+              />
+              <Button
+                label="Down"
+                variant="secondary"
+                disabled={index === walk.parts.length - 1}
+                onPress={() => moveWalkPart(part.id, 1)}
+              />
+              <View style={{ flex: 1 }} />
+              <Button
+                label="Remove"
+                variant="danger"
+                disabled={walk.parts.length === 1}
+                onPress={() => removeWalkPart(part.id)}
+                testID={`remove-part-${part.id}`}
+              />
+            </View>
+          </Card>
+        ))}
+
+        <Button label="+ Add part" variant="secondary" onPress={addWalkPart} testID="add-part" />
+
+        <View style={s.danger}>
+          <Button
+            label="Delete this walk"
+            variant="danger"
+            onPress={() => void handleDelete()}
+            testID="delete-walk"
+          />
+        </View>
+      </ScrollView>
+      <ScreenFooter>
+        <Button
+          label={active ? 'Resume this walk' : 'Start this walk'}
+          onPress={() => void start()}
+          testID="start-walk"
+        />
+      </ScreenFooter>
+    </Screen>
+  );
+}
+
+const s = StyleSheet.create({
+  content: { padding: theme.space(4), gap: theme.space(3), paddingBottom: theme.space(6) },
+  label: {
+    color: theme.color.textFaint,
+    fontSize: theme.font.tiny,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  total: { color: theme.color.text, fontSize: theme.font.h1, fontWeight: '800' },
+  partName: { color: theme.color.text, fontSize: theme.font.body, fontWeight: '700' },
+  wheels: { flexDirection: 'row', gap: theme.space(2), marginTop: theme.space(2) },
+  partActions: {
+    flexDirection: 'row',
+    gap: theme.space(2),
+    marginTop: theme.space(3),
+    alignItems: 'center',
+  },
+  danger: {
+    marginTop: theme.space(6),
+    paddingTop: theme.space(4),
+    borderTopWidth: 1,
+    borderTopColor: theme.color.border,
+  },
+});

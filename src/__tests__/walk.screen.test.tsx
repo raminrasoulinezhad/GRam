@@ -1,0 +1,51 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { cancelDialog, confirmDialog, renderScreen } from '@/test-utils';
+import { useStore } from '@/store/useStore';
+
+const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+
+jest.mock('expo-router', () => ({
+  router: mockRouter,
+  Stack: { Screen: () => null },
+  useLocalSearchParams: () => ({}),
+}));
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const PlansScreen = require('../../app/(tabs)/index').default;
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const WalkEditor = require('../../app/walk').default;
+
+const store = () => useStore.getState();
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  store().resetAll();
+});
+
+describe('Weird walking on My week', () => {
+  it('stays off the week until it is added, then sits there with a start', async () => {
+    await renderScreen(<PlansScreen />);
+    expect(screen.queryByText('Weird walking')).toBeNull();
+    await fireEvent.press(screen.getByTestId('add-walk-button'));
+    expect(store().walk?.parts).toHaveLength(1);
+    expect(mockRouter.push).toHaveBeenCalledWith('/walk');
+  });
+
+  it('asks for the treadmill timer before the clock starts, and waits if you decline', async () => {
+    store().addWalk();
+    await renderScreen(<WalkEditor />);
+    expect(screen.getAllByText('10 min').length).toBeGreaterThan(0);
+
+    await fireEvent.press(screen.getByTestId('start-walk'));
+    expect(screen.getByText(/at least 10 minutes/)).toBeTruthy();
+    await cancelDialog();
+    expect(store().activeWalk).toBeNull();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('start-walk'));
+    await confirmDialog();
+    expect(store().activeWalk?.parts[0].minutes).toBe(10);
+    expect(store().activeWalk?.startedAt).toEqual(expect.any(Number));
+    expect(mockRouter.push).toHaveBeenCalledWith('/walk-run');
+  });
+});

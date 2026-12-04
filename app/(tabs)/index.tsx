@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { exerciseName } from '@/catalog';
 import { countLoggedSets } from '@/analytics/volume';
 import { isPlanStale, weeksSince } from '@/analytics/planReview';
@@ -10,6 +10,8 @@ import { WEEKDAYS, WEEKDAY_LABEL, WEEKDAY_SHORT, type Weekday } from '@/store/ty
 import { resumableSession, useStore } from '@/store/useStore';
 import { Body, Button, Card, Chip, Dim, Empty, Screen } from '@/ui/components';
 import { WeekReview } from '@/ui/WeekReview';
+import { useStartWalk } from '@/ui/useStartWalk';
+import { formatIncline, formatSpeed, walkMinutes } from '@/lib/walk';
 import { theme } from '@/ui/theme';
 
 export default function PlansScreen() {
@@ -20,6 +22,10 @@ export default function PlansScreen() {
   const startSession = useStore((s) => s.startSession);
   const startEmptySession = useStore((s) => s.startEmptySession);
   const discardSession = useStore((s) => s.discardSession);
+  const walk = useStore((s) => s.walk);
+  const activeWalk = useStore((s) => s.activeWalk);
+  const addWalk = useStore((s) => s.addWalk);
+  const startWalk = useStartWalk();
 
   /*
    * Derived from the sessions rather than looked up by the pointer, so a workout outlives
@@ -82,7 +88,43 @@ export default function PlansScreen() {
           </Pressable>
         ) : null}
 
-        {plans.length === 0 ? (
+        {walk ? (
+          <Card style={activeWalk ? s.resume : undefined}>
+            <Pressable
+              onPress={() => router.push((activeWalk ? '/walk-run' : '/walk') as Href)}
+              testID="open-walk"
+            >
+              <View style={s.planHeader}>
+                <View style={{ flex: 1 }}>
+                  {activeWalk ? <Text style={s.resumeLabel}>WALK IN PROGRESS</Text> : null}
+                  <Text style={s.planName}>Weird walking</Text>
+                  <Dim>
+                    {walkMinutes(activeWalk ? activeWalk.parts : walk.parts)} min ·{' '}
+                    {(activeWalk ?? walk).parts.length} part
+                    {(activeWalk ?? walk).parts.length === 1 ? '' : 's'}
+                  </Dim>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={theme.color.textFaint} />
+              </View>
+              <Body style={s.preview} numberOfLines={2}>
+                {(activeWalk ?? walk).parts
+                  .slice(0, 2)
+                  .map((p) => `${p.minutes} min · ${formatIncline(p.incline)} · ${formatSpeed(p.speedMph)}`)
+                  .join('  ·  ')}
+              </Body>
+            </Pressable>
+            <View style={s.planActions}>
+              <Button
+                label={activeWalk ? 'Resume' : 'Start'}
+                onPress={() => void startWalk()}
+                style={{ flex: 1 }}
+                testID="start-walk"
+              />
+            </View>
+          </Card>
+        ) : null}
+
+        {plans.length === 0 && !walk ? (
           <Empty
             title="No training days yet"
             hint="Each plan is one day of your week - Push, Pull, Legs, or whatever suits you. Add one below, then start it at the gym."
@@ -201,6 +243,22 @@ export default function PlansScreen() {
         />
 
         <WeekReview />
+
+        {walk ? null : (
+          <View style={s.addRow} testID="add-walk">
+            <Text style={s.addLabel}>ADD A WALK</Text>
+            <Button
+              label="Add Weird walking"
+              variant="secondary"
+              onPress={() => {
+                addWalk();
+                router.push('/walk' as Href);
+              }}
+              testID="add-walk-button"
+            />
+            <Dim>One walk, above your days. It is not a weekday.</Dim>
+          </View>
+        )}
       </ScrollView>
     </Screen>
   );

@@ -143,6 +143,9 @@ export function buildArchive(
       ignoredBalanceGroups: state.ignoredBalanceGroups,
       backup: state.backup,
       versionHistory: state.versionHistory,
+      walk: state.walk,
+      activeWalk: state.activeWalk,
+      walkLog: state.walkLog,
     },
     1,
   );

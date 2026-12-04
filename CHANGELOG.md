@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.9] - 2026-12-04
+
+Storage schema **v8**. Upgrading adds an empty walk; every plan and logged set is kept.
+
+### Added
+
+- **Weird walking.** One optional walk, added from the bottom of My week, sitting above the days. Each part is a time, a treadmill incline, and a speed. The length is the sum of the parts. Starting asks you to set the treadmill timer at least that long, then runs one clock for the whole walk and notifies you — with a buzz, where the phone allows it — each time the incline and speed should change, until the walk finishes.
+
 ## [1.10.8] - 2026-12-01
 
 Storage schema **v7**, unchanged.

@@ -73,6 +73,34 @@ export const WEEKDAY_SHORT: Record<Weekday, string> = {
  * like "Push day" and discarding them in a migration would be throwing away something the user
  * typed; it costs nothing to keep, and it is the only record of what they called it.
  */
+/**
+ * One stretch of a treadmill walk: how long, how steep, how fast.
+ *
+ * Incline is the number on the treadmill console, 0 to 15. Speed is miles per hour even when
+ * the rest of the app is weighing in kilograms, because that is the unit the belt is set in.
+ */
+export type WalkPart = {
+  id: string;
+  minutes: number;
+  incline: number;
+  speedMph: number;
+};
+
+/** The one optional walk. Absent until the user adds it, and there is only ever one. */
+export type Walk = {
+  parts: WalkPart[];
+};
+
+/** A walk that is underway. The parts are a snapshot, so editing the plan does not move the clock. */
+export type ActiveWalk = {
+  id: string;
+  startedAt: number;
+  parts: WalkPart[];
+};
+
+/** A walk that finished. Kept so finishing one is not the same as forgetting it. */
+export type FinishedWalk = ActiveWalk & { endedAt: number };
+
 export type Plan = {
   id: string;
   day: Weekday;
@@ -124,6 +152,13 @@ export type Settings = {
    * muscle glyphs, which need no network and carry no third-party rights.
    */
   showExercisePhotos: boolean;
+  /**
+   * Whether the exercise pages show the animated 3D avatar (web builds only - native and
+   * exercises without pose data fall back to the photo/drawing behaviour above). The avatar
+   * is our own work end to end: a CC0 body, poses authored as joint angles, muscles painted
+   * from the catalog's own data - so unlike the photographs it carries no third-party rights.
+   */
+  showExerciseAnimations: boolean;
 };
 
 export type TrainingGoal = 'strength' | 'hypertrophy' | 'general';

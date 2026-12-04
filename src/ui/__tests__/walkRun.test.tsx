@@ -1,0 +1,56 @@
+import { act, render } from '@testing-library/react-native';
+import { useStore } from '@/store/useStore';
+import { useWalkRun } from '@/ui/useWalkRun';
+import { postWalkCue } from '@/lib/walkCue';
+
+jest.mock('@/lib/walkCue', () => ({
+  postWalkCue: jest.fn(),
+}));
+
+const store = () => useStore.getState();
+const cue = postWalkCue as jest.Mock;
+
+function Probe() {
+  useWalkRun();
+  return null;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.useFakeTimers();
+  store().resetAll();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+it('announces from the overall clock until the walk is over', async () => {
+  store().addWalk();
+  store().startWalk();
+  await render(<Probe />);
+
+  expect(cue).toHaveBeenCalledWith(expect.stringContaining('0°'), 'go');
+  expect(cue.mock.calls[0][0]).toContain('3.0 mph');
+
+  await act(async () => {
+    jest.advanceTimersByTime(10 * 60 * 1000);
+  });
+
+  expect(cue).toHaveBeenLastCalledWith(expect.stringContaining('Walk finished'), 'done');
+  expect(store().activeWalk).toBeNull();
+  expect(store().walkLog).toHaveLength(1);
+});
+
+it('does not announce a walk that finished long before the app opened', async () => {
+  store().addWalk();
+  store().startWalk();
+  const live = store().activeWalk!;
+  useStore.setState({ activeWalk: { ...live, startedAt: Date.now() - 60 * 60 * 1000 } });
+
+  await render(<Probe />);
+
+  expect(cue).not.toHaveBeenCalled();
+  expect(store().activeWalk).toBeNull();
+  expect(store().walkLog).toHaveLength(1);
+});

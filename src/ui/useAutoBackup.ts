@@ -30,6 +30,9 @@ const DEBOUNCE_MS = 2_000;
 export function useAutoBackup(): void {
   const plans = useStore((s) => s.plans);
   const sessions = useStore((s) => s.sessions);
+  const walk = useStore((s) => s.walk);
+  const activeWalk = useStore((s) => s.activeWalk);
+  const walkLog = useStore((s) => s.walkLog);
   const autoExport = useStore((s) => s.backup.autoExport);
   const exportState = useStore((s) => s.exportState);
   const recordExport = useStore((s) => s.recordExport);
@@ -74,5 +77,5 @@ export function useAutoBackup(): void {
     }, DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [plans, sessions, autoExport, exportState, recordExport, setAutoExport]);
+  }, [plans, sessions, walk, activeWalk, walkLog, autoExport, exportState, recordExport, setAutoExport]);
 }

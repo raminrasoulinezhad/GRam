@@ -21,12 +21,16 @@ import type {
   Plan,
   PlanItem,
   Profile,
+  ActiveWalk,
+  FinishedWalk,
   Session,
   SessionEntry,
   SessionSet,
   SetTemplate,
   SetValues,
   Settings,
+  Walk,
+  WalkPart,
   Weekday,
 } from './types';
 
@@ -47,6 +51,10 @@ export const MAX_REST_SEC = 600;
  * being displayed makes the first screen read as a round number instead of a conversion
  * artefact. Anything the user then records is their number, converted as always.
  */
+function freshWalkPart(): WalkPart {
+  return { id: uid('w'), minutes: 10, incline: 0, speedMph: 3 };
+}
+
 function seedTemplate(kind: SetKind, unit: 'kg' | 'lb' = 'kg'): SetTemplate {
   switch (kind) {
     case 'weight_reps':
@@ -74,6 +82,9 @@ type State = {
   ignoredBalanceGroups: string[];
   backup: BackupRecord;
   versionHistory: VersionSeen[];
+  walk: Walk | null;
+  activeWalk: ActiveWalk | null;
+  walkLog: FinishedWalk[];
 };
 
 type Actions = {
@@ -97,6 +108,19 @@ type Actions = {
     templateId: string,
     values: SetValues,
   ) => void;
+
+  // --- the treadmill walk ---
+  /** Creates the single walk, with one ordinary part so it can be started immediately. */
+  addWalk: () => void;
+  deleteWalk: () => void;
+  addWalkPart: () => void;
+  removeWalkPart: (partId: string) => void;
+  moveWalkPart: (partId: string, delta: number) => void;
+  updateWalkPart: (partId: string, patch: Partial<Pick<WalkPart, 'minutes' | 'incline' | 'speedMph'>>) => void;
+  /** Snapshots the parts and starts the clock. Does nothing if one is already running. */
+  startWalk: () => void;
+  /** Stops the clock and keeps the walk in the log. */
+  finishWalk: () => void;
 
   // --- sessions ---
   startSession: (planId: string) => string | null;
@@ -209,6 +233,9 @@ export const useStore = create<State & Actions>()(
       ignoredBalanceGroups: [],
       backup: DEFAULT_BACKUP,
       versionHistory: [],
+      walk: null,
+      activeWalk: null,
+      walkLog: [],
 
       // ---------------------------------------------------------------- plans
       /**
@@ -381,6 +408,67 @@ export const useStore = create<State & Actions>()(
             })),
           ),
         })),
+
+      addWalk: () => {
+        if (get().walk) return;
+        set({ walk: { parts: [freshWalkPart()] } });
+      },
+
+      deleteWalk: () => {
+        // A running walk is a record in progress. Deleting the plan must not throw that away.
+        if (get().activeWalk) return;
+        set({ walk: null });
+      },
+
+      addWalkPart: () =>
+        set((s) => (s.walk ? { walk: { parts: [...s.walk.parts, freshWalkPart()] } } : s)),
+
+      removeWalkPart: (partId) =>
+        set((s) => {
+          if (!s.walk || s.walk.parts.length <= 1) return s;
+          return { walk: { parts: s.walk.parts.filter((p) => p.id !== partId) } };
+        }),
+
+      moveWalkPart: (partId, delta) =>
+        set((s) => {
+          if (!s.walk) return s;
+          const from = s.walk.parts.findIndex((p) => p.id === partId);
+          const to = from + delta;
+          if (from < 0 || to < 0 || to >= s.walk.parts.length) return s;
+          const parts = [...s.walk.parts];
+          const [moved] = parts.splice(from, 1);
+          parts.splice(to, 0, moved);
+          return { walk: { parts } };
+        }),
+
+      updateWalkPart: (partId, patch) =>
+        set((s) =>
+          s.walk
+            ? {
+                walk: {
+                  parts: s.walk.parts.map((p) => (p.id === partId ? { ...p, ...patch } : p)),
+                },
+              }
+            : s,
+        ),
+
+      startWalk: () => {
+        const walk = get().walk;
+        if (!walk || walk.parts.length === 0 || get().activeWalk) return;
+        set({
+          activeWalk: {
+            id: uid('wk'),
+            startedAt: Date.now(),
+            parts: walk.parts.map((p) => ({ ...p })),
+          },
+        });
+      },
+
+      finishWalk: () => {
+        const live = get().activeWalk;
+        if (!live) return;
+        set({ activeWalk: null, walkLog: [{ ...live, endedAt: Date.now() }, ...get().walkLog] });
+      },
 
       // ------------------------------------------------------------- sessions
       /**
@@ -814,6 +902,9 @@ export const useStore = create<State & Actions>()(
           ignoredBalanceGroups: s.ignoredBalanceGroups,
           backup: s.backup,
           versionHistory: s.versionHistory,
+          walk: s.walk,
+          activeWalk: s.activeWalk,
+          walkLog: s.walkLog,
         };
       },
 
@@ -842,6 +933,9 @@ export const useStore = create<State & Actions>()(
           activeSessionId: next.activeSessionId,
           celebratedMilestones: next.celebratedMilestones,
           ignoredBalanceGroups: next.ignoredBalanceGroups,
+          walk: next.walk,
+          activeWalk: next.activeWalk,
+          walkLog: next.walkLog,
           // Not next.backup: a restored file describes when *that* device last exported. This
           // device has a fresh copy in hand right now, which is what the import just proved.
           backup: { ...get().backup, lastExportedAt: Date.now(), lastExportedSets: 0 },
@@ -874,6 +968,9 @@ export const useStore = create<State & Actions>()(
           ignoredBalanceGroups: [],
           backup: DEFAULT_BACKUP,
           versionHistory: [],
+          walk: null,
+          activeWalk: null,
+          walkLog: [],
         });
       },
     }),
@@ -891,6 +988,9 @@ export const useStore = create<State & Actions>()(
         ignoredBalanceGroups: s.ignoredBalanceGroups,
         backup: s.backup,
         versionHistory: s.versionHistory,
+        walk: s.walk,
+        activeWalk: s.activeWalk,
+        walkLog: s.walkLog,
       }),
       version: SCHEMA_VERSION,
       // Synchronous by contract - see the note in migrations.ts. An async migrate silently

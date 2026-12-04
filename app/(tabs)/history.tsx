@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { exerciseName } from '@/catalog';
 import { countLoggedSets, rankMuscles, sessionTonnage, volumeInWindow } from '@/analytics/volume';
 import { formatDate, formatDuration, formatTime, relativeTime, toDisplayWeight } from '@/lib/format';
+import { formatIncline, formatSpeed, walkMinutes } from '@/lib/walk';
 import { completedSessions, liveSessions, selectSessions, useStore } from '@/store/useStore';
 import { Card, Dim, Empty, H2, Screen } from '@/ui/components';
 import { MilestonesCard } from '@/ui/Milestones';
@@ -13,6 +14,7 @@ import { theme } from '@/ui/theme';
 export default function HistoryScreen() {
   const allSessions = useStore(selectSessions);
   const unit = useStore((s) => s.settings.unit);
+  const walks = useStore((s) => s.walkLog);
 
   const sessions = useMemo(() => completedSessions(allSessions), [allSessions]);
 
@@ -71,7 +73,7 @@ export default function HistoryScreen() {
           </Pressable>
         ))}
 
-        {sessions.length === 0 ? (
+        {sessions.length === 0 && walks.length === 0 ? (
           live.length > 0 ? null : (
             <Empty
               title="No workouts yet"
@@ -134,6 +136,22 @@ export default function HistoryScreen() {
                 </Pressable>
               );
             })}
+
+            {walks.map((walk) => (
+              <Card key={walk.id} testID={`walk-log-${walk.id}`}>
+                <Text style={s.name}>Weird walking</Text>
+                <Dim>
+                  {formatDate(walk.startedAt)} at {formatTime(walk.startedAt)} ·{' '}
+                  {formatDuration(Math.round((walk.endedAt - walk.startedAt) / 1000))}
+                </Dim>
+                <Dim style={{ marginTop: theme.space(1) }} numberOfLines={2}>
+                  {walkMinutes(walk.parts)} min ·{' '}
+                  {walk.parts
+                    .map((p) => `${p.minutes} min ${formatIncline(p.incline)} ${formatSpeed(p.speedMph)}`)
+                    .join(' · ')}
+                </Dim>
+              </Card>
+            ))}
           </>
         )}
       </ScrollView>
