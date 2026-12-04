@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, router } from 'expo-router';
 import {
   WALK_INCLINES,
@@ -9,7 +10,7 @@ import {
   walkMinutes,
 } from '@/lib/walk';
 import { useStore } from '@/store/useStore';
-import { Button, Card, Dim, Empty, Screen, ScreenFooter } from '@/ui/components';
+import { Button, Card, Dim, Empty, Screen } from '@/ui/components';
 import { useConfirm } from '@/ui/confirm';
 import { useStartWalk } from '@/ui/useStartWalk';
 import { WheelField } from '@/ui/WheelField';
@@ -25,6 +26,7 @@ export default function WalkEditorScreen() {
   const deleteWalk = useStore((s) => s.deleteWalk);
   const start = useStartWalk();
   const confirm = useConfirm();
+  const insets = useSafeAreaInsets();
 
   if (!walk) {
     return (
@@ -142,13 +144,13 @@ export default function WalkEditorScreen() {
           />
         </View>
       </ScrollView>
-      <ScreenFooter>
+      <View style={[s.footer, { paddingBottom: theme.space(4) + insets.bottom }]}>
         <Button
           label={active ? 'Resume this walk' : 'Start this walk'}
           onPress={() => void start()}
           testID="start-walk"
         />
-      </ScreenFooter>
+      </View>
     </Screen>
   );
 }
@@ -175,5 +177,11 @@ const s = StyleSheet.create({
     paddingTop: theme.space(4),
     borderTopWidth: 1,
     borderTopColor: theme.color.border,
+  },
+  footer: {
+    padding: theme.space(4),
+    borderTopWidth: 1,
+    borderTopColor: theme.color.border,
+    backgroundColor: theme.color.surface,
   },
 });

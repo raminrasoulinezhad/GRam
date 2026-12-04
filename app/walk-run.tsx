@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, router, type Href } from 'expo-router';
 import {
   WALK_DONE_CUE,
@@ -11,7 +12,7 @@ import {
 } from '@/lib/walk';
 import { postWalkCue } from '@/lib/walkCue';
 import { useStore } from '@/store/useStore';
-import { Button, Dim, Empty, Screen, ScreenFooter } from '@/ui/components';
+import { Button, Dim, Empty, Screen } from '@/ui/components';
 import { theme } from '@/ui/theme';
 
 function clock(totalSec: number): string {
@@ -24,6 +25,7 @@ function clock(totalSec: number): string {
 export default function WalkRunScreen() {
   const active = useStore((s) => s.activeWalk);
   const finishWalk = useStore((s) => s.finishWalk);
+  const insets = useSafeAreaInsets();
   const [now, setNow] = useState(() => Date.now());
   const seen = useRef(false);
 
@@ -89,9 +91,9 @@ export default function WalkRunScreen() {
           </Text>
         ))}
       </ScrollView>
-      <ScreenFooter>
+      <View style={[s.footer, { paddingBottom: theme.space(4) + insets.bottom }]}>
         <Button label="Finish walk" onPress={stop} testID="finish-walk" />
-      </ScreenFooter>
+      </View>
     </Screen>
   );
 }
@@ -124,4 +126,10 @@ const s = StyleSheet.create({
   row: { color: theme.color.textFaint, fontSize: theme.font.small },
   rowNow: { color: theme.color.text, fontWeight: '700' },
   rowDone: { color: theme.color.textDim },
+  footer: {
+    padding: theme.space(4),
+    borderTopWidth: 1,
+    borderTopColor: theme.color.border,
+    backgroundColor: theme.color.surface,
+  },
 });

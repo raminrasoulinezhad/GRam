@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.10] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **Starting Weird walking no longer blanks the app.** The walk screens imported a footer that is not part of this build, so opening one threw and the screen went black.
+
 ## [1.10.9] - 2026-12-04
 
 Storage schema **v8**. Upgrading adds an empty walk; every plan and logged set is kept.
