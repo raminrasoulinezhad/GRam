@@ -48,7 +48,7 @@ it('announces from the overall clock until the walk is over', async () => {
   expect(store().walkLog).toHaveLength(1);
 });
 
-it('does not announce a part that already started, and keeps the walk going', async () => {
+it('still says the current incline when the app is opened mid-part', async () => {
   store().addWalk();
   store().startWalk();
   const live = store().activeWalk!;
@@ -56,7 +56,8 @@ it('does not announce a part that already started, and keeps the walk going', as
 
   await render(<Probe />);
 
-  expect(cue).not.toHaveBeenCalled();
+  expect(cue).toHaveBeenCalledTimes(1);
+  expect(cue.mock.calls[0][0]).toContain('0°');
   expect(store().activeWalk).not.toBeNull();
   expect(store().walkLog).toHaveLength(0);
 });

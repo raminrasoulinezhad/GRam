@@ -86,14 +86,15 @@ export function releaseWalkAlive(): void {
  * is what actually shows it, so the banner appears while another app is open. `soundOnly` is a
  * cue the phone is already going to show on its own; beeping again while GRam is in front is enough.
  */
-export function postWalkCue(body: string, kind: BeepKind, opts?: { soundOnly?: boolean }): void {
+export async function postWalkCue(
+  body: string,
+  kind: BeepKind,
+  opts?: { soundOnly?: boolean },
+): Promise<boolean> {
   const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
-  if (opts?.soundOnly) {
-    if (!hidden) beep(kind);
-    return;
-  }
-  beep(kind);
-  void showWalkNotification(body);
+  if (!hidden) beep(kind);
+  if (opts?.soundOnly) return true;
+  return showWalkNotification(body);
 }
 
 /** Future cues, handed to the OS when the browser can show one at a chosen time. */
@@ -156,36 +157,65 @@ export function askWalkNotifications(): void {
   void Notify.requestPermission().catch(() => undefined);
 }
 
-async function showWalkNotification(body: string): Promise<void> {
+async function showWalkNotification(body: string): Promise<boolean> {
   const Notify = notificationCtor();
-  if (Notify === null || Notify.permission !== 'granted') return;
-  // A new tag every time. The same tag is replaced in place and does not alert while this app
-  // is in the background, which is the banner that only appeared on the way back in.
+  if (Notify === null || Notify.permission !== 'granted') return false;
   const tag = `gram-walk-${Date.now()}`;
+  const plain = { body, tag, icon: '/icons/icon-192.png' };
   try {
     const reg = await navigator.serviceWorker?.getRegistration?.();
+    // Pull the worker that knows how to show a banner. An old one ignores the message.
+    void reg?.update?.();
     if (reg?.active) {
-      reg.active.postMessage({ type: 'gram-walk-cue', body, tag });
-      return;
+      const shown = await askWorker(reg.active, body, tag);
+      if (shown) return true;
     }
     if (reg) {
-      await reg.showNotification('Weird walking', {
-        body,
-        tag,
-        renotify: true,
-        vibrate: NOTE_VIBRATE,
-        icon: '/icons/icon-192.png',
-      } as NotificationOptions);
-      return;
+      try {
+        await reg.showNotification('Weird walking', plain);
+      } catch {
+        await reg.showNotification('Weird walking', { body, tag });
+      }
+      return true;
     }
   } catch {
-    // Fall through to the page notification, which only shows while GRam is in front.
+    // The page notification below only appears while GRam is the app in front.
   }
   try {
     new Notify('Weird walking', { body, tag });
+    return true;
   } catch {
-    // The on-screen line still says the same thing.
+    return false;
   }
+}
+
+/** The worker replies once the phone has accepted the banner. No reply means it did not. */
+function askWorker(worker: ServiceWorker, body: string, tag: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    let channel: MessageChannel;
+    try {
+      channel = new MessageChannel();
+    } catch {
+      resolve(false);
+      return;
+    }
+    const finish = (ok: boolean) => {
+      clearTimeout(timer);
+      channel.port1.onmessage = null;
+      channel.port1.close();
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), 1000);
+    if (typeof timer === 'object' && timer !== null && 'unref' in timer) timer.unref();
+    channel.port1.onmessage = (event: MessageEvent<{ ok?: boolean }>) => {
+      finish(event.data?.ok === true);
+    };
+    try {
+      worker.postMessage({ type: 'gram-walk-cue', body, tag }, [channel.port2]);
+    } catch {
+      finish(false);
+    }
+  });
 }
 
 function notificationCtor(): (typeof Notification) | null {

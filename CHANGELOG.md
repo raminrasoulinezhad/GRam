@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.16] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **An iPhone shows the walk banner while another app is open.** The last build asked for a notification the phone rejects, so nothing appeared, including after coming back. The banner is now the plain one iOS accepts, and a failed attempt is tried again.
+
 ## [1.10.15] - 2026-12-04
 
 Storage schema **v8**, unchanged.

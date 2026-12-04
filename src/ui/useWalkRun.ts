@@ -27,6 +27,7 @@ export function useWalkRun(): void {
   const [now, setNow] = useState(() => Date.now());
   const cued = useRef<number | null>(null);
   const startedAt = useRef<number | null>(null);
+  const posting = useRef(false);
 
   useEffect(() => {
     if (!active) return;
@@ -43,6 +44,7 @@ export function useWalkRun(): void {
     if (!active) {
       cued.current = null;
       startedAt.current = null;
+      posting.current = false;
       releaseWalkAlive();
       void cancelWalkCues();
       return;
@@ -57,19 +59,24 @@ export function useWalkRun(): void {
     }
     const elapsed = Math.max(0, Math.floor((Date.now() - active.startedAt) / 1000));
     const cue = cueFor(active.parts, elapsed, cued.current);
-    if (!cue) return;
-    cued.current = cue.index;
-    if (cue.kind === 'quiet' || cue.kind === 'skip') {
-      if (cue.kind === 'quiet') finishWalk();
+    if (!cue || posting.current) return;
+    if (cue.kind === 'quiet') {
+      cued.current = cue.index;
+      finishWalk();
       return;
     }
     const body = cue.kind === 'done' ? WALK_DONE_CUE : cue.body;
     const kind = cue.kind === 'done' ? 'done' : 'go';
-    if (cueCoveredByOs(active.parts, active.startedAt, cue.index)) {
-      postWalkCue(body, kind, { soundOnly: true });
-    } else {
-      postWalkCue(body, kind);
-    }
-    if (cue.kind === 'done') finishWalk();
+    const covered = cueCoveredByOs(active.parts, active.startedAt, cue.index);
+    posting.current = true;
+    const sent = covered ? postWalkCue(body, kind, { soundOnly: true }) : postWalkCue(body, kind);
+    void Promise.resolve(sent).then((ok) => {
+      posting.current = false;
+      // A rejected banner is tried again on the next tick. Marking it sent is how the last
+      // build stayed silent: the phone never showed it, and we never asked a second time.
+      if (ok === false) return;
+      cued.current = cue.index;
+      if (cue.kind === 'done') finishWalk();
+    });
   }, [active, now, finishWalk]);
 }

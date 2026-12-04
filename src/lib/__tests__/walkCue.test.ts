@@ -33,7 +33,7 @@ describe('a walk cue while another app is open', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(postMessage).toHaveBeenCalledWith(
+    expect(postMessage.mock.calls[0][0]).toEqual(
       expect.objectContaining({
         type: 'gram-walk-cue',
         body: '0–10 min. Set incline to 0° and speed to 3.0 mph.',
