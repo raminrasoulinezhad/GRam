@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, router } from 'expo-router';
 import {
@@ -7,6 +7,7 @@ import {
   WALK_SPEEDS,
   formatIncline,
   formatSpeed,
+  partSpan,
   walkMinutes,
 } from '@/lib/walk';
 import { useStore } from '@/store/useStore';
@@ -22,7 +23,6 @@ export default function WalkEditorScreen() {
   const updateWalkPart = useStore((s) => s.updateWalkPart);
   const addWalkPart = useStore((s) => s.addWalkPart);
   const removeWalkPart = useStore((s) => s.removeWalkPart);
-  const moveWalkPart = useStore((s) => s.moveWalkPart);
   const deleteWalk = useStore((s) => s.deleteWalk);
   const start = useStartWalk();
   const confirm = useConfirm();
@@ -66,10 +66,7 @@ export default function WalkEditorScreen() {
         <Card>
           <Text style={s.label}>TOTAL</Text>
           <Text style={s.total} testID="walk-total">{total} min</Text>
-          <Dim>
-            {walk.parts.length} part{walk.parts.length === 1 ? '' : 's'}. The total is the sum of
-            the times below.
-          </Dim>
+          <Dim>The total is the sum of the rows below. Each row is its minutes from the start.</Dim>
         </Card>
 
         {active ? (
@@ -77,27 +74,31 @@ export default function WalkEditorScreen() {
         ) : null}
 
         {walk.parts.map((part, index) => (
-          <Card key={part.id}>
-            <Text style={s.partName}>Part {index + 1}</Text>
-            <View style={s.wheels}>
+          <View key={part.id} style={s.row}>
+            <View style={s.time}>
               <WheelField
                 value={part.minutes}
                 values={WALK_MINUTES}
                 onChange={(minutes) => updateWalkPart(part.id, { minutes })}
+                format={() => partSpan(walk.parts, index).replace(/ min$/, '')}
                 suffix="min"
                 title="Time"
                 compact
                 testID={`walk-time-${part.id}`}
               />
+            </View>
+            <View style={s.wheel}>
               <WheelField
                 value={part.incline}
                 values={WALK_INCLINES}
                 onChange={(incline) => updateWalkPart(part.id, { incline })}
                 format={formatIncline}
-                title="Incline"
+                title="Slope"
                 compact
                 testID={`walk-incline-${part.id}`}
               />
+            </View>
+            <View style={s.wheel}>
               <WheelField
                 value={part.speedMph}
                 values={WALK_SPEEDS}
@@ -108,29 +109,17 @@ export default function WalkEditorScreen() {
                 testID={`walk-speed-${part.id}`}
               />
             </View>
-            <View style={s.partActions}>
-              <Button
-                label="Up"
-                variant="secondary"
-                disabled={index === 0}
-                onPress={() => moveWalkPart(part.id, -1)}
-              />
-              <Button
-                label="Down"
-                variant="secondary"
-                disabled={index === walk.parts.length - 1}
-                onPress={() => moveWalkPart(part.id, 1)}
-              />
-              <View style={{ flex: 1 }} />
-              <Button
-                label="Remove"
-                variant="danger"
-                disabled={walk.parts.length === 1}
-                onPress={() => removeWalkPart(part.id)}
-                testID={`remove-part-${part.id}`}
-              />
-            </View>
-          </Card>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Remove"
+              disabled={walk.parts.length === 1}
+              onPress={() => removeWalkPart(part.id)}
+              testID={`remove-part-${part.id}`}
+              style={s.remove}
+            >
+              <Text style={[s.removeLabel, walk.parts.length === 1 && s.removeOff]}>Remove</Text>
+            </Pressable>
+          </View>
         ))}
 
         <Button label="+ Add part" variant="secondary" onPress={addWalkPart} testID="add-part" />
@@ -164,14 +153,12 @@ const s = StyleSheet.create({
     letterSpacing: 1,
   },
   total: { color: theme.color.text, fontSize: theme.font.h1, fontWeight: '800' },
-  partName: { color: theme.color.text, fontSize: theme.font.body, fontWeight: '700' },
-  wheels: { flexDirection: 'row', gap: theme.space(2), marginTop: theme.space(2) },
-  partActions: {
-    flexDirection: 'row',
-    gap: theme.space(2),
-    marginTop: theme.space(3),
-    alignItems: 'center',
-  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: theme.space(1) },
+  time: { flex: 1.4, minWidth: 0 },
+  wheel: { flex: 1, minWidth: 0 },
+  remove: { paddingVertical: theme.space(2), paddingHorizontal: theme.space(1) },
+  removeLabel: { color: theme.color.danger, fontSize: theme.font.tiny, fontWeight: '700' },
+  removeOff: { color: theme.color.textFaint },
   danger: {
     marginTop: theme.space(6),
     paddingTop: theme.space(4),

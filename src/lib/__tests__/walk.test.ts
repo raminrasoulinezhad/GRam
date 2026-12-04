@@ -30,6 +30,7 @@ describe('what gets announced', () => {
   it('says the incline and speed of a new part, once', () => {
     const cue = cueFor(parts, 0, null);
     expect(cue).toMatchObject({ index: 0, kind: 'go' });
+    expect(cue?.body).toContain('0–5 min');
     expect(cue?.body).toContain('0°');
     expect(cue?.body).toContain('2.5 mph');
     expect(cueFor(parts, 30, 0)).toBeNull();
@@ -38,6 +39,7 @@ describe('what gets announced', () => {
   it('announces the next part when its time starts', () => {
     const cue = cueFor(parts, 5 * 60, 0);
     expect(cue).toMatchObject({ index: 1, kind: 'go' });
+    expect(cue?.body).toContain('5–15 min');
     expect(cue?.body).toContain('6°');
     expect(cue?.body).toContain('3.2 mph');
   });

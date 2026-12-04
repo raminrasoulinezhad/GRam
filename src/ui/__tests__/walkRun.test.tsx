@@ -5,6 +5,9 @@ import { postWalkCue } from '@/lib/walkCue';
 
 jest.mock('@/lib/walkCue', () => ({
   postWalkCue: jest.fn(),
+  holdWalkAlive: jest.fn(),
+  releaseWalkAlive: jest.fn(),
+  onWalkTick: () => () => undefined,
 }));
 
 const store = () => useStore.getState();

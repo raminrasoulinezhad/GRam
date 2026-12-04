@@ -34,7 +34,7 @@ describe('Weird walking on My week', () => {
   it('asks for the treadmill timer before the clock starts, and waits if you decline', async () => {
     store().addWalk();
     await renderScreen(<WalkEditor />);
-    expect(screen.getAllByText('10 min').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('0–10 min').length).toBeGreaterThan(0);
 
     await fireEvent.press(screen.getByTestId('start-walk'));
     expect(screen.getByText(/at least 10 minutes/)).toBeTruthy();

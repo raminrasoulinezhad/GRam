@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { exerciseName } from '@/catalog';
 import { countLoggedSets, rankMuscles, sessionTonnage, volumeInWindow } from '@/analytics/volume';
 import { formatDate, formatDuration, formatTime, relativeTime, toDisplayWeight } from '@/lib/format';
-import { formatIncline, formatSpeed, walkMinutes } from '@/lib/walk';
+import { formatIncline, formatSpeed, partSpan, walkMinutes } from '@/lib/walk';
 import { completedSessions, liveSessions, selectSessions, useStore } from '@/store/useStore';
 import { Card, Dim, Empty, H2, Screen } from '@/ui/components';
 import { MilestonesCard } from '@/ui/Milestones';
@@ -147,7 +147,10 @@ export default function HistoryScreen() {
                 <Dim style={{ marginTop: theme.space(1) }} numberOfLines={2}>
                   {walkMinutes(walk.parts)} min ·{' '}
                   {walk.parts
-                    .map((p) => `${p.minutes} min ${formatIncline(p.incline)} ${formatSpeed(p.speedMph)}`)
+                    .map(
+                      (p, i) =>
+                        `${partSpan(walk.parts, i)} ${formatIncline(p.incline)} ${formatSpeed(p.speedMph)}`,
+                    )
                     .join(' · ')}
                 </Dim>
               </Card>

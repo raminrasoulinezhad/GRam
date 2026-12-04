@@ -48,9 +48,16 @@ export function formatSpeed(n: number): string {
   return `${n.toFixed(1)} mph`;
 }
 
+/** Minute window of one part, counted from the start of the walk. "0–10 min". */
+export function partSpan(parts: readonly { minutes: number }[], index: number): string {
+  let start = 0;
+  for (let i = 0; i < index; i++) start += parts[i].minutes;
+  return `${start}–${start + parts[index].minutes} min`;
+}
+
 export function partCue(parts: readonly WalkPart[], index: number): string {
   const part = parts[index];
-  return `Part ${index + 1} of ${parts.length}. Set incline to ${formatIncline(part.incline)} and speed to ${formatSpeed(part.speedMph)}.`;
+  return `${partSpan(parts, index)}. Set incline to ${formatIncline(part.incline)} and speed to ${formatSpeed(part.speedMph)}.`;
 }
 
 export const WALK_DONE_CUE = 'Walk finished. You can stop the treadmill.';

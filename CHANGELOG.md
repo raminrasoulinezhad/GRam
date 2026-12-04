@@ -6,6 +6,15 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.11] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **A walk row is its minutes from the start.** Time, slope, speed, and remove sit on one line, labelled `0–10 min` rather than part numbers. Changing a time recalculates every row after it.
+- **The incline and speed cue still fires when another app is open.** Starting the walk keeps the page from being frozen, and each change is a phone notification with a vibration.
+
 ## [1.10.10] - 2026-12-04
 
 Storage schema **v8**, unchanged.

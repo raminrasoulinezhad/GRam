@@ -11,7 +11,7 @@ import { resumableSession, useStore } from '@/store/useStore';
 import { Body, Button, Card, Chip, Dim, Empty, Screen } from '@/ui/components';
 import { WeekReview } from '@/ui/WeekReview';
 import { useStartWalk } from '@/ui/useStartWalk';
-import { formatIncline, formatSpeed, walkMinutes } from '@/lib/walk';
+import { formatIncline, formatSpeed, partSpan, walkMinutes } from '@/lib/walk';
 import { theme } from '@/ui/theme';
 
 export default function PlansScreen() {
@@ -109,7 +109,10 @@ export default function PlansScreen() {
               <Body style={s.preview} numberOfLines={2}>
                 {(activeWalk ?? walk).parts
                   .slice(0, 2)
-                  .map((p) => `${p.minutes} min · ${formatIncline(p.incline)} · ${formatSpeed(p.speedMph)}`)
+                  .map(
+                    (p, i) =>
+                      `${partSpan((activeWalk ?? walk).parts, i)} · ${formatIncline(p.incline)} · ${formatSpeed(p.speedMph)}`,
+                  )
                   .join('  ·  ')}
               </Body>
             </Pressable>

@@ -6,6 +6,7 @@ import {
   WALK_DONE_CUE,
   formatIncline,
   formatSpeed,
+  partSpan,
   partRemaining,
   walkPartIndex,
   walkSeconds,
@@ -70,14 +71,14 @@ export default function WalkRunScreen() {
         <Dim>of {clock(total)}</Dim>
 
         <View style={s.cue}>
-          <Text style={s.cueLabel}>{over ? 'FINISHED' : `PART ${index + 1} OF ${active.parts.length}`}</Text>
+          <Text style={s.cueLabel}>{over ? 'FINISHED' : partSpan(active.parts, index)}</Text>
           <Text style={s.cueBody}>
             {over
               ? WALK_DONE_CUE
               : `Set incline to ${formatIncline(part.incline)} and speed to ${formatSpeed(part.speedMph)}.`}
           </Text>
           {over ? null : (
-            <Dim>{clock(partRemaining(active.parts, elapsed))} left in this part</Dim>
+            <Dim>{clock(partRemaining(active.parts, elapsed))} left</Dim>
           )}
         </View>
 
@@ -86,7 +87,7 @@ export default function WalkRunScreen() {
             key={p.id}
             style={[s.row, i === index && s.rowNow, i < index && s.rowDone]}
           >
-            {i + 1}. {p.minutes} min · {formatIncline(p.incline)} · {formatSpeed(p.speedMph)}
+            {partSpan(active.parts, i)} · {formatIncline(p.incline)} · {formatSpeed(p.speedMph)}
             {i < index ? '  done' : i === index ? '  now' : ''}
           </Text>
         ))}

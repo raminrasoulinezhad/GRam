@@ -56,6 +56,18 @@ the bundle id, the `FitRam_` exercise-id prefix, and the EAS slug. Each is load-
 is documented in
 [docs/RELEASING.md](docs/RELEASING.md#names-that-kept-fitram-through-the-rebrand).
 
+## A blank screen is a crash while the route is loading
+
+This has shipped twice. The workout screen, then Weird walking, imported a component
+that existed only in uncommitted work (`ScreenFooter`). The file failed as it loaded,
+React had nothing to paint, and the app went black with no message.
+
+A route's imports run before its first render. Anything it names has to be exported
+by the **committed** file, not merely present in the working tree. If the tree is
+dirty, check the symbol on `HEAD` before using it. Do not commit a screen that
+imports something you are not also committing. Copy the small bit of UI a shipped
+screen already uses rather than reaching for a helper that is not in the build.
+
 ## Before every commit
 
 ```bash
