@@ -64,7 +64,30 @@ export const WALK_DONE_CUE = 'Walk finished. You can stop the treadmill.';
 
 export type WalkCue =
   | { index: number; body: string; kind: 'go' | 'done' }
-  | { index: number; body: string; kind: 'quiet' };
+  | { index: number; body: string; kind: 'quiet' | 'skip' };
+
+/** A cue this far past its minute is late. Showing it on resume is the buzz that arrives after the fact. */
+const STALE_SEC = 5;
+
+export function walkCuePlan(
+  parts: readonly WalkPart[],
+  startedAt: number,
+): { at: number; body: string }[] {
+  let at = startedAt;
+  const cues = parts.map((_, i) => {
+    const cue = { at, body: partCue(parts, i) };
+    at += parts[i].minutes * 60 * 1000;
+    return cue;
+  });
+  cues.push({ at, body: WALK_DONE_CUE });
+  return cues;
+}
+
+export function formatClock(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec));
+  const m = Math.floor(s / 60);
+  return `${m}:${String(s % 60).padStart(2, '0')}`;
+}
 
 /**
  * The cue owed at this moment, or null if this part was already announced.
@@ -79,9 +102,18 @@ export function cueFor(
 ): WalkCue | null {
   const index = walkPartIndex(parts, elapsedSec);
   if (already === index) return null;
+  const late = secondsSinceBoundary(parts, elapsedSec) > STALE_SEC;
   if (index >= parts.length) {
-    const overdue = elapsedSec > walkSeconds(parts) + 30;
-    return { index, body: WALK_DONE_CUE, kind: overdue ? 'quiet' : 'done' };
+    return { index, body: WALK_DONE_CUE, kind: late ? 'quiet' : 'done' };
   }
-  return { index, body: partCue(parts, index), kind: 'go' };
+  // `skip` still moves the on-screen line. It does not notify: that minute already passed.
+  return { index, body: partCue(parts, index), kind: late ? 'skip' : 'go' };
+}
+
+function secondsSinceBoundary(parts: readonly { minutes: number }[], elapsedSec: number): number {
+  const index = walkPartIndex(parts, elapsedSec);
+  if (index >= parts.length) return elapsedSec - walkSeconds(parts);
+  let start = 0;
+  for (let i = 0; i < index; i++) start += parts[i].minutes * 60;
+  return elapsedSec - start;
 }

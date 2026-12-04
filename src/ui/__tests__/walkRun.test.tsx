@@ -7,6 +7,9 @@ jest.mock('@/lib/walkCue', () => ({
   postWalkCue: jest.fn(),
   holdWalkAlive: jest.fn(),
   releaseWalkAlive: jest.fn(),
+  armWalkCues: jest.fn(),
+  cancelWalkCues: jest.fn(),
+  cueCoveredByOs: () => false,
   onWalkTick: () => () => undefined,
 }));
 
@@ -43,6 +46,19 @@ it('announces from the overall clock until the walk is over', async () => {
   expect(cue).toHaveBeenLastCalledWith(expect.stringContaining('Walk finished'), 'done');
   expect(store().activeWalk).toBeNull();
   expect(store().walkLog).toHaveLength(1);
+});
+
+it('does not announce a part that already started, and keeps the walk going', async () => {
+  store().addWalk();
+  store().startWalk();
+  const live = store().activeWalk!;
+  useStore.setState({ activeWalk: { ...live, startedAt: Date.now() - 5 * 60 * 1000 } });
+
+  await render(<Probe />);
+
+  expect(cue).not.toHaveBeenCalled();
+  expect(store().activeWalk).not.toBeNull();
+  expect(store().walkLog).toHaveLength(0);
 });
 
 it('does not announce a walk that finished long before the app opened', async () => {

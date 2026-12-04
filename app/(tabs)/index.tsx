@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
@@ -11,7 +11,7 @@ import { resumableSession, useStore } from '@/store/useStore';
 import { Body, Button, Card, Chip, Dim, Empty, Screen } from '@/ui/components';
 import { WeekReview } from '@/ui/WeekReview';
 import { useStartWalk } from '@/ui/useStartWalk';
-import { formatIncline, formatSpeed, partSpan, walkMinutes } from '@/lib/walk';
+import { formatClock, formatIncline, formatSpeed, partSpan, walkMinutes, walkSeconds } from '@/lib/walk';
 import { theme } from '@/ui/theme';
 
 export default function PlansScreen() {
@@ -26,6 +26,13 @@ export default function PlansScreen() {
   const activeWalk = useStore((s) => s.activeWalk);
   const addWalk = useStore((s) => s.addWalk);
   const startWalk = useStartWalk();
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!activeWalk) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [activeWalk]);
 
   /*
    * Derived from the sessions rather than looked up by the pointer, so a workout outlives
@@ -99,9 +106,14 @@ export default function PlansScreen() {
                   {activeWalk ? <Text style={s.resumeLabel}>WALK IN PROGRESS</Text> : null}
                   <Text style={s.planName}>Weird walking</Text>
                   <Dim>
-                    {walkMinutes(activeWalk ? activeWalk.parts : walk.parts)} min ·{' '}
-                    {(activeWalk ?? walk).parts.length} part
-                    {(activeWalk ?? walk).parts.length === 1 ? '' : 's'}
+                    {activeWalk
+                      ? `${formatClock(
+                          Math.min(
+                            walkSeconds(activeWalk.parts),
+                            (now - activeWalk.startedAt) / 1000,
+                          ),
+                        )} of ${formatClock(walkSeconds(activeWalk.parts))}`
+                      : `${walkMinutes(walk.parts)} min · ${walk.parts.length} part${walk.parts.length === 1 ? '' : 's'}`}
                   </Dim>
                 </View>
                 <Ionicons name="chevron-forward" size={20} color={theme.color.textFaint} />

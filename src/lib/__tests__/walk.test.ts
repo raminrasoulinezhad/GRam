@@ -1,4 +1,4 @@
-import { cueFor, partRemaining, walkPartIndex, walkSeconds } from '@/lib/walk';
+import { cueFor, partRemaining, walkCuePlan, walkPartIndex, walkSeconds } from '@/lib/walk';
 import type { WalkPart } from '@/store/types';
 
 const parts: WalkPart[] = [
@@ -44,8 +44,20 @@ describe('what gets announced', () => {
     expect(cue?.body).toContain('3.2 mph');
   });
 
-  it('says the walk is finished at the end, and stays quiet if that was long ago', () => {
+  it('says the walk is finished at the end, and stays quiet if that was late', () => {
     expect(cueFor(parts, 15 * 60, 1)?.kind).toBe('done');
-    expect(cueFor(parts, 15 * 60 + 31, 1)?.kind).toBe('quiet');
+    expect(cueFor(parts, 15 * 60 + 6, 1)?.kind).toBe('quiet');
+  });
+
+  it('does not announce a part whose minute already passed', () => {
+    expect(cueFor(parts, 5 * 60 + 6, null)?.kind).toBe('skip');
+    expect(cueFor(parts, 5 * 60 + 6, null)?.body).toContain('5–15 min');
+  });
+
+  it('places every cue on the clock, including the finish', () => {
+    const start = 1_000_000;
+    const plan = walkCuePlan(parts, start);
+    expect(plan.map((c) => c.at)).toEqual([start, start + 5 * 60 * 1000, start + 15 * 60 * 1000]);
+    expect(plan[2].body).toContain('Walk finished');
   });
 });

@@ -1,4 +1,6 @@
+import type { WalkPart } from '@/store/types';
 import { beep, primeBeep, type BeepKind } from './beep';
+import { walkCuePlan } from './walk';
 
 /**
  * The buzz the notification itself carries, so the phone vibrates when another app is in
@@ -16,8 +18,9 @@ const NOTE_VIBRATE = [90, 60, 90];
  * audio: its clock keeps running, and it can raise the notification — sound and vibration —
  * at the minute the treadmill should change.
  *
- * shortcut: iOS can still suspend a home-screen app despite the loop. Nothing client-side
- * schedules a notification after that. Replace this when a browser can.
+ * shortcut: a force-quit ends the loop, and iOS may still suspend a home-screen app. The start
+ * time is saved either way. Browsers that can schedule a notification (TimestampTrigger) get the
+ * rest of the cues from the OS; the others get them only while this loop is still playing.
  */
 let alive: { audio: HTMLAudioElement; url: string } | null = null;
 const ticks = new Set<() => void>();
@@ -41,11 +44,19 @@ export function holdWalkAlive(): void {
     const url = quietNoiseUrl();
     const audio = new Audio(url);
     audio.loop = true;
-    // Loud enough that the OS counts it as playback, quiet enough not to hear on a treadmill.
-    audio.volume = 0.02;
+    audio.setAttribute('playsinline', '');
+    // A near-silent file is treated as nothing playing, and the phone then freezes the clock.
+    // This tick is the quietest signal that still counts as audio.
+    audio.volume = 0.4;
     audio.ontimeupdate = () => {
       for (const tick of ticks) tick();
     };
+    // The shade's pause button would stop the clock. The walk is still going, so resume.
+    audio.onpause = () => {
+      if (alive?.audio === audio) void audio.play().catch(() => undefined);
+    };
+    document.body?.appendChild(audio);
+    claimMediaSession();
     void audio.play().catch(() => undefined);
     alive = { audio, url };
   } catch {
@@ -55,13 +66,17 @@ export function holdWalkAlive(): void {
 
 export function releaseWalkAlive(): void {
   if (!alive) return;
+  const { audio, url } = alive;
+  alive = null;
   try {
-    alive.audio.pause();
-    URL.revokeObjectURL(alive.url);
+    audio.onpause = null;
+    audio.pause();
+    audio.remove();
+    URL.revokeObjectURL(url);
+    if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none';
   } catch {
     // Already stopped.
   }
-  alive = null;
 }
 
 /**
@@ -71,9 +86,73 @@ export function releaseWalkAlive(): void {
  * `new Notification` is dropped in that case. The vibrate pattern rides on the notification
  * because the page's own motor call does not run in the background.
  */
-export function postWalkCue(body: string, kind: BeepKind): void {
+/**
+ * Cues the phone at the minute the treadmill should change.
+ *
+ * `soundOnly` is a cue the OS is already going to show, because it was scheduled ahead. Beeping
+ * again while the app is in front is enough; a second notification would be the same sentence twice.
+ */
+export function postWalkCue(body: string, kind: BeepKind, opts?: { soundOnly?: boolean }): void {
+  const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+  if (opts?.soundOnly) {
+    if (!hidden) beep(kind);
+    return;
+  }
   beep(kind);
   void showWalkNotification(body);
+}
+
+/** Future cues, handed to the OS when the browser can show one at a chosen time. */
+let coveredAfter = Number.POSITIVE_INFINITY;
+
+export async function armWalkCues(parts: readonly WalkPart[], startedAt: number): Promise<void> {
+  coveredAfter = Number.POSITIVE_INFINITY;
+  const Trigger = triggerCtor();
+  const Notify = notificationCtor();
+  if (!Trigger || !Notify || !('showTrigger' in Notify.prototype) || Notify.permission !== 'granted') {
+    return;
+  }
+  const plan = walkCuePlan(parts, startedAt).filter((c) => c.at > Date.now() + 500);
+  if (plan.length === 0) return;
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration?.();
+    if (!reg) return;
+    await Promise.all(
+      plan.map((c) =>
+        reg.showNotification('Weird walking', {
+          body: c.body,
+          tag: `gram-walk-${c.at}`,
+          vibrate: NOTE_VIBRATE,
+          showTrigger: new Trigger(c.at),
+        } as NotificationOptions),
+      ),
+    );
+    coveredAfter = plan[0].at;
+  } catch {
+    coveredAfter = Number.POSITIVE_INFINITY;
+  }
+}
+
+export function cueCoveredByOs(
+  parts: readonly WalkPart[],
+  startedAt: number,
+  index: number,
+): boolean {
+  const cue = walkCuePlan(parts, startedAt)[index];
+  return cue !== undefined && cue.at >= coveredAfter;
+}
+
+export async function cancelWalkCues(): Promise<void> {
+  coveredAfter = Number.POSITIVE_INFINITY;
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration?.();
+    const list = await reg?.getNotifications({ includeTriggered: true } as NotificationOptions);
+    list?.forEach((note) => {
+      if (note.tag.startsWith('gram-walk')) note.close();
+    });
+  } catch {
+    // Nothing scheduled, or this browser has no notification list.
+  }
 }
 
 /** Asks once, from the tap that starts the walk. A refusal leaves the on-screen cue in place. */
@@ -127,6 +206,22 @@ function notificationCtor(): (typeof Notification) | null {
   return typeof ctor === 'function' ? ctor : null;
 }
 
+function triggerCtor(): (new (timestamp: number) => unknown) | null {
+  const ctor = (globalThis as { TimestampTrigger?: new (timestamp: number) => unknown }).TimestampTrigger;
+  return typeof ctor === 'function' ? ctor : null;
+}
+
+function claimMediaSession(): void {
+  const session = navigator.mediaSession;
+  if (!session) return;
+  try {
+    session.metadata = new MediaMetadata({ title: 'Weird walking', artist: 'GRam' });
+    session.playbackState = 'playing';
+  } catch {
+    // The audio still plays without a shade entry.
+  }
+}
+
 /** One second of near-silent noise, so the audio session is real without a hiss. */
 function quietNoiseUrl(): string {
   const rate = 8000;
@@ -150,9 +245,10 @@ function quietNoiseUrl(): string {
   view.setUint16(34, 16, true);
   text(36, 'data');
   view.setUint32(40, samples * 2, true);
-  // A slow wobble at a tiny amplitude. Digital silence is ignored and the page gets frozen.
-  for (let i = 0; i < samples; i++) {
-    view.setInt16(44 + i * 2, Math.round(Math.sin(i / 80) * 40), true);
+  // One short tick per second. The rest is quiet; a fully quiet file does not keep the page awake.
+  const tick = Math.floor(rate * 0.04);
+  for (let i = 0; i < tick; i++) {
+    view.setInt16(44 + i * 2, Math.round(Math.sin(i / 8) * 7000), true);
   }
   return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
 }

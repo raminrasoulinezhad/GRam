@@ -6,6 +6,15 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.12] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **A walk cue arrives at its minute, not when the app is opened again.** Coming back no longer buzzes for a change that already passed. The clock continues from the saved start, including after the app was closed, and My week shows that time with Resume.
+- **Another app in front no longer freezes the walk.** The phone keeps a quiet once-a-second tick playing so the notification can still fire on time.
+
 ## [1.10.11] - 2026-12-04
 
 Storage schema **v8**, unchanged.

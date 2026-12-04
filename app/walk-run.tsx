@@ -7,6 +7,7 @@ import {
   formatIncline,
   formatSpeed,
   partSpan,
+  formatClock,
   partRemaining,
   walkPartIndex,
   walkSeconds,
@@ -15,13 +16,6 @@ import { postWalkCue } from '@/lib/walkCue';
 import { useStore } from '@/store/useStore';
 import { Button, Dim, Empty, Screen } from '@/ui/components';
 import { theme } from '@/ui/theme';
-
-function clock(totalSec: number): string {
-  const s = Math.max(0, Math.floor(totalSec));
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return `${m}:${String(r).padStart(2, '0')}`;
-}
 
 export default function WalkRunScreen() {
   const active = useStore((s) => s.activeWalk);
@@ -67,8 +61,8 @@ export default function WalkRunScreen() {
       <Stack.Screen options={{ title: 'Weird walking' }} />
       <ScrollView contentContainerStyle={s.content}>
         <Text style={s.kicker}>OVERALL</Text>
-        <Text style={s.clock}>{clock(Math.min(elapsed, total))}</Text>
-        <Dim>of {clock(total)}</Dim>
+        <Text style={s.clock}>{formatClock(Math.min(elapsed, total))}</Text>
+        <Dim>of {formatClock(total)}</Dim>
 
         <View style={s.cue}>
           <Text style={s.cueLabel}>{over ? 'FINISHED' : partSpan(active.parts, index)}</Text>
@@ -78,7 +72,7 @@ export default function WalkRunScreen() {
               : `Set incline to ${formatIncline(part.incline)} and speed to ${formatSpeed(part.speedMph)}.`}
           </Text>
           {over ? null : (
-            <Dim>{clock(partRemaining(active.parts, elapsed))} left</Dim>
+            <Dim>{formatClock(partRemaining(active.parts, elapsed))} left</Dim>
           )}
         </View>
 
