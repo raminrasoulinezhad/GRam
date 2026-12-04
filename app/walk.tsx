@@ -66,21 +66,26 @@ export default function WalkEditorScreen() {
         <Card>
           <Text style={s.label}>TOTAL</Text>
           <Text style={s.total} testID="walk-total">{total} min</Text>
-          <Dim>The total is the sum of the rows below. Each row is its minutes from the start.</Dim>
+          <Dim>Set the time, slope, and speed of each row. The table shows when each one runs.</Dim>
         </Card>
 
         {active ? (
           <Dim>This walk is in progress. Changes here apply the next time you start it.</Dim>
         ) : null}
 
-        {walk.parts.map((part, index) => (
+        <View style={s.row}>
+          <Text style={[s.head, s.time]}>Time</Text>
+          <Text style={[s.head, s.wheel]}>Slope</Text>
+          <Text style={[s.head, s.wheel]}>Speed</Text>
+          <View style={s.remove} />
+        </View>
+        {walk.parts.map((part) => (
           <View key={part.id} style={s.row}>
             <View style={s.time}>
               <WheelField
                 value={part.minutes}
                 values={WALK_MINUTES}
                 onChange={(minutes) => updateWalkPart(part.id, { minutes })}
-                format={() => partSpan(walk.parts, index).replace(/ min$/, '')}
                 suffix="min"
                 title="Time"
                 compact
@@ -124,6 +129,22 @@ export default function WalkEditorScreen() {
 
         <Button label="+ Add part" variant="secondary" onPress={addWalkPart} testID="add-part" />
 
+        <Card>
+          <Text style={s.label}>WHEN IT RUNS</Text>
+          <View style={s.tableHead}>
+            <Text style={[s.head, s.when]}>Start–end</Text>
+            <Text style={[s.head, s.col]}>Speed</Text>
+            <Text style={[s.head, s.col]}>Slope</Text>
+          </View>
+          {walk.parts.map((part, index) => (
+            <View key={part.id} style={s.tableRow}>
+              <Text style={[s.cell, s.when]}>{partSpan(walk.parts, index)}</Text>
+              <Text style={[s.cell, s.col]}>{formatSpeed(part.speedMph)}</Text>
+              <Text style={[s.cell, s.col]}>{formatIncline(part.incline)}</Text>
+            </View>
+          ))}
+        </Card>
+
         <View style={s.danger}>
           <Button
             label="Delete this walk"
@@ -153,10 +174,28 @@ const s = StyleSheet.create({
     letterSpacing: 1,
   },
   total: { color: theme.color.text, fontSize: theme.font.h1, fontWeight: '800' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: theme.space(1) },
-  time: { flex: 1.4, minWidth: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: theme.space(2) },
+  time: { flex: 1.1, minWidth: 0 },
   wheel: { flex: 1, minWidth: 0 },
-  remove: { paddingVertical: theme.space(2), paddingHorizontal: theme.space(1) },
+  head: {
+    color: theme.color.textFaint,
+    fontSize: theme.font.tiny,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  tableHead: {
+    flexDirection: 'row',
+    gap: theme.space(2),
+    marginTop: theme.space(2),
+    paddingBottom: theme.space(1),
+    borderBottomWidth: 1,
+    borderBottomColor: theme.color.border,
+  },
+  tableRow: { flexDirection: 'row', gap: theme.space(2), paddingTop: theme.space(2) },
+  when: { flex: 1.3 },
+  col: { flex: 1 },
+  cell: { color: theme.color.text, fontSize: theme.font.small, fontWeight: '600' },
+  remove: { width: 58, paddingVertical: theme.space(2) },
   removeLabel: { color: theme.color.danger, fontSize: theme.font.tiny, fontWeight: '700' },
   removeOff: { color: theme.color.textFaint },
   danger: {

@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.13] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **A walk row sets its own time.** Slope, speed, and remove sit beside that duration. Under the rows, a table shows each stretch as its start–end, speed, and slope.
+
 ## [1.10.12] - 2026-12-04
 
 Storage schema **v8**, unchanged.
