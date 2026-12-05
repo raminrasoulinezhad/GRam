@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.19] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **The second walk row notifies while GRam is in the background.** A home-screen web app does not run for that row, and labeling the banner made the iPhone replace the first one without showing it. Each later row is now a banner the phone can show on its own.
+
 ## [1.10.18] - 2026-12-04
 
 Storage schema **v8**, unchanged.

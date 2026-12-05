@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { futureWalkCues } from '@/lib/walkPush';
 import type { WalkPart } from '@/store/types';
 
@@ -14,6 +16,15 @@ it('sends only the rows that are still ahead', () => {
   expect(cues.map((cue) => cue.tag)).toEqual(['gram-walk-1', 'gram-walk-2']);
   expect(cues[0].at).toBe(startedAt + 10 * 60 * 1000);
   expect(cues[1].body).toContain('stop the treadmill');
+});
+
+it('tells the iPhone the banner outright, so a frozen app can still show the next row', () => {
+  const message = readFileSync(resolve(__dirname, '../../../netlify/functions/pushMessage.mjs'), 'utf8');
+  const send = readFileSync(resolve(__dirname, '../../../netlify/functions/pushSend.mjs'), 'utf8');
+  expect(message).toContain('web_push: 8030');
+  expect(message).toContain('navigate');
+  expect(message).not.toMatch(/tag:/);
+  expect(send).not.toMatch(/Topic:/);
 });
 
 it('drops a row whose minute has already passed', () => {

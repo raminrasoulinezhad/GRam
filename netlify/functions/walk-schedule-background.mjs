@@ -1,9 +1,8 @@
 import { getStore } from '@netlify/blobs';
-import { sendWalkPush } from './pushSend.mjs';
+import { deliverWalk } from './deliverCues.mjs';
 
 const STORE = 'walk-cues';
 const BUDGET_MS = 12 * 60 * 1000;
-const LATE_MS = 2 * 60 * 1000;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -43,41 +42,15 @@ export default async (req) => {
   const started = Date.now();
   while (Date.now() - started < BUDGET_MS) {
     const state = await store.get(id, { type: 'json' });
-    if (!state || !Array.isArray(state.cues)) return;
+    if (!state || !Array.isArray(state.cues) || state.cancelled) return;
     const now = Date.now();
-    let changed = false;
-    for (const cue of state.cues) {
-      if (cue.sent) continue;
-      if (now - cue.at > LATE_MS) {
-        cue.sent = true;
-        changed = true;
-        continue;
-      }
-      if (cue.at > now + 1000) continue;
-      if (state.cancelled && now - cue.at > 20000) {
-        cue.sent = true;
-        changed = true;
-        continue;
-      }
-      try {
-        const status = await sendWalkPush(state.subscription, cue.body, cue.tag);
-        if (status === 404 || status === 410) state.cancelled = true;
-        if (status !== 429 && status !== 500 && status !== 503) {
-          cue.sent = true;
-          changed = true;
-        }
-      } catch {
-        // Tried once this pass. The next slice tries again until the row is too late.
-      }
-    }
-    if (changed) {
-      const latest = await store.get(id, { type: 'json' });
-      if (latest?.cancelled) state.cancelled = true;
-      await store.setJSON(id, state);
-    }
-    if (state.cancelled) return;
     const next = state.cues.filter((cue) => !cue.sent).sort((a, b) => a.at - b.at)[0];
     if (!next) return;
+    if (next.at <= now + 1000) {
+      await deliverWalk(store, id);
+      await sleep(1000);
+      continue;
+    }
     const until = next.at - Date.now();
     const room = BUDGET_MS - (Date.now() - started);
     if (until > room) {

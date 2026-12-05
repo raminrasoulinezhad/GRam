@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import ece from 'http_ece';
+import { walkPushMessage } from './pushMessage.mjs';
 
 /** Same public key the installed app subscribes with. The private key is the host's secret. */
 const PUBLIC_KEY =
@@ -43,7 +44,7 @@ function vapidAuthorization(audience, privateKey) {
  *
  * Returns the HTTP status. 404 and 410 mean the phone has dropped the subscription.
  */
-export async function sendWalkPush(subscription, body, topic) {
+export async function sendWalkPush(subscription, body) {
   const privateKey = process.env.WALK_VAPID_PRIVATE_KEY;
   if (!privateKey) return 503;
   const endpoint = subscription?.endpoint;
@@ -53,7 +54,13 @@ export async function sendWalkPush(subscription, body, topic) {
 
   const local = crypto.createECDH('prime256v1');
   local.generateKeys();
-  const payload = ece.encrypt(Buffer.from(JSON.stringify({ body, tag: topic })), {
+  const origin = (process.env.URL || process.env.DEPLOY_PRIME_URL || 'https://grambygram.netlify.app').replace(
+    /\/$/,
+    '',
+  );
+  // No Topic header. Apple treats that as a collapse id, and the next row then replaces
+  // the previous one without a new banner.
+  const payload = ece.encrypt(Buffer.from(JSON.stringify(walkPushMessage(body, `${origin}/walk-run`))), {
     version: 'aes128gcm',
     dh: p256dh,
     privateKey: local,
@@ -70,7 +77,6 @@ export async function sendWalkPush(subscription, body, topic) {
       'Content-Length': String(payload.length),
       TTL: '300',
       Urgency: 'high',
-      Topic: String(topic || 'gramwalk').replace(/[^A-Za-z0-9]/g, '').slice(0, 32) || 'gramwalk',
       Authorization: vapidAuthorization(audience, privateKey),
     },
     body: payload,

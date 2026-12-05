@@ -176,19 +176,25 @@ self.addEventListener('message', (event) => {
  * the phone throws the subscription away and every later row goes quiet.
  */
 self.addEventListener('push', (event) => {
+  let title = 'Weird walking';
   let body = 'Change the treadmill.';
-  let tag = 'gram-walk';
+  let declarative = false;
   try {
     const data = event.data ? event.data.json() : null;
-    if (data && typeof data.body === 'string') body = data.body;
-    if (data && typeof data.tag === 'string') tag = data.tag;
+    const note = data && data.notification && typeof data.notification === 'object' ? data.notification : data;
+    if (note && typeof note.title === 'string' && note.title) title = note.title;
+    if (note && typeof note.body === 'string' && note.body) body = note.body;
+    declarative = !!(data && data.web_push === 8030);
   } catch {
-    // Show the banner anyway.
+    declarative = false;
   }
+  const apple = /iPhone|iPad|iPod/.test((self.navigator && self.navigator.userAgent) || '');
+  // The phone already shows a declarative message. Replacing it from here, with a tag,
+  // is what hid the second row.
+  if (declarative && apple) return;
   event.waitUntil(
-    self.registration.showNotification('Weird walking', {
+    self.registration.showNotification(title, {
       body,
-      tag,
       icon: '/icons/icon-192.png',
     }),
   );
