@@ -96,13 +96,14 @@ export default function PlansScreen() {
         ) : null}
 
         {walk ? (
-          <Card style={activeWalk ? s.resume : undefined}>
+          <Card style={[s.walkCard, activeWalk ? s.walkLive : undefined]}>
             <Pressable
               onPress={() => router.push((activeWalk ? '/walk-run' : '/walk') as Href)}
               testID="open-walk"
+              style={s.walkOpen}
             >
               <View style={s.planHeader}>
-                <View style={{ flex: 1 }}>
+                <View style={s.walkText}>
                   {activeWalk ? <Text style={s.resumeLabel}>WALK IN PROGRESS</Text> : null}
                   <Text style={s.planName}>Weird walking</Text>
                   <Dim>
@@ -128,7 +129,7 @@ export default function PlansScreen() {
                   .join('  ·  ')}
               </Body>
             </Pressable>
-            <View style={s.planActions}>
+            <View style={s.walkActions}>
               <Button
                 label={activeWalk ? 'Resume' : 'Start'}
                 onPress={() => void startWalk()}
@@ -316,6 +317,21 @@ const s = StyleSheet.create({
     alignItems: 'center',
     borderColor: theme.color.accent,
     backgroundColor: theme.color.accentDim,
+  },
+  // Colour only. The row form above is for a label beside a chevron. Putting the walk's
+  // Resume button in that row shoves it past the right edge of the phone.
+  walkCard: { width: '100%', maxWidth: '100%', alignSelf: 'stretch' },
+  walkLive: {
+    borderColor: theme.color.accent,
+    backgroundColor: theme.color.accentDim,
+  },
+  walkOpen: { width: '100%', maxWidth: '100%' },
+  walkText: { flex: 1, minWidth: 0 },
+  walkActions: {
+    flexDirection: 'row',
+    width: '100%',
+    maxWidth: '100%',
+    marginTop: theme.space(3),
   },
   resumeLabel: {
     color: theme.color.accent,

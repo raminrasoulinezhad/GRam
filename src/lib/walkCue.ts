@@ -18,9 +18,9 @@ const NOTE_VIBRATE = [90, 60, 90];
  * audio: its clock keeps running, and it can raise the notification — sound and vibration —
  * at the minute the treadmill should change.
  *
- * shortcut: a force-quit ends the loop, and iOS may still suspend a home-screen app. The start
- * time is saved either way. Browsers that can schedule a notification (TimestampTrigger) get the
- * rest of the cues from the OS; the others get them only while this loop is still playing.
+ * shortcut: iOS still freezes a home-screen app once another app is in front, audio or not.
+ * Later rows are sent by the site (see walkPush). This loop only keeps the clock while the
+ * phone is willing to let the page run.
  */
 let alive: { audio: HTMLAudioElement; url: string } | null = null;
 const ticks = new Set<() => void>();
@@ -55,6 +55,9 @@ export function holdWalkAlive(): void {
     audio.onpause = () => {
       if (alive?.audio === audio) void audio.play().catch(() => undefined);
     };
+    audio.controls = false;
+    audio.style.cssText =
+      'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
     document.body?.appendChild(audio);
     claimMediaSession();
     void audio.play().catch(() => undefined);

@@ -9,6 +9,7 @@ import {
   postWalkCue,
   releaseWalkAlive,
 } from '@/lib/walkCue';
+import { cancelWalkPush, walkPushArmed } from '@/lib/walkPush';
 import { useWakeLock } from '@/lib/wakeLock';
 import { useStore } from '@/store/useStore';
 
@@ -44,6 +45,7 @@ export function useWalkRun(): void {
 
   useEffect(() => {
     if (!active) {
+      const id = startedAt.current;
       cued.current = null;
       startedAt.current = null;
       posting.current = false;
@@ -51,6 +53,7 @@ export function useWalkRun(): void {
       triedIndex.current = null;
       releaseWalkAlive();
       void cancelWalkCues();
+      if (id !== null) cancelWalkPush(id);
       return;
     }
     if (startedAt.current !== active.startedAt) {
@@ -79,8 +82,17 @@ export function useWalkRun(): void {
     tries.current += 1;
     const body = cue.kind === 'done' ? WALK_DONE_CUE : cue.body;
     const kind = cue.kind === 'done' ? 'done' : 'go';
-    const covered = cueCoveredByOs(active.parts, active.startedAt, cue.index);
     const tag = `gram-walk-${cue.index}`;
+    // The site is already going to deliver this row. A second banner from the page is what
+    // made the phone refuse the ones after it.
+    if (walkPushArmed() && elapsed > 3) {
+      cued.current = cue.index;
+      const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+      if (!hidden) void postWalkCue(body, kind, { soundOnly: true, tag });
+      if (cue.kind === 'done') finishWalk();
+      return;
+    }
+    const covered = cueCoveredByOs(active.parts, active.startedAt, cue.index);
     posting.current = true;
     const sent = covered
       ? postWalkCue(body, kind, { soundOnly: true, tag })

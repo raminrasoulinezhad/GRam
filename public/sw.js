@@ -167,3 +167,40 @@ self.addEventListener('message', (event) => {
     })(),
   );
 });
+
+/*
+ * A row sent by the site while this app is frozen.
+ *
+ * The page is not running then, so it cannot show anything. This event is the phone waking
+ * the worker for one banner. Skipping the banner is a silent push, and after a few of those
+ * the phone throws the subscription away and every later row goes quiet.
+ */
+self.addEventListener('push', (event) => {
+  let body = 'Change the treadmill.';
+  let tag = 'gram-walk';
+  try {
+    const data = event.data ? event.data.json() : null;
+    if (data && typeof data.body === 'string') body = data.body;
+    if (data && typeof data.tag === 'string') tag = data.tag;
+  } catch {
+    // Show the banner anyway.
+  }
+  event.waitUntil(
+    self.registration.showNotification('Weird walking', {
+      body,
+      tag,
+      icon: '/icons/icon-192.png',
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list[0];
+      if (open) return open.focus();
+      return self.clients.openWindow('/');
+    }),
+  );
+});

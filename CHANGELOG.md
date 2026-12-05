@@ -6,6 +6,15 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.18] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **Resume stays on the screen.** Coming back to a walk that is already going no longer pushes the Resume button past the right edge.
+- **A later row still notifies while another app is open.** The iPhone freezes GRam in the background, so the page itself never got to raise those banners. Each remaining row is now sent to the phone at its minute.
+
 ## [1.10.17] - 2026-12-04
 
 Storage schema **v8**, unchanged.
