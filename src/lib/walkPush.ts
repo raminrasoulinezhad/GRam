@@ -33,13 +33,15 @@ type WalkSubscription = {
   toJSON?: () => WalkSubscription;
 };
 
+type PushManagerLike = {
+  subscribe: (options: {
+    userVisibleOnly: boolean;
+    applicationServerKey: ArrayBuffer;
+  }) => Promise<WalkSubscription>;
+};
+
 type PushReg = {
-  pushManager?: {
-    subscribe: (options: {
-      userVisibleOnly: boolean;
-      applicationServerKey: Uint8Array;
-    }) => Promise<WalkSubscription>;
-  };
+  pushManager?: PushManagerLike;
 };
 
 let registration: PushReg | null = null;
@@ -87,23 +89,23 @@ export function prepareWalkPush(): Promise<WalkSubscription | null> {
       .Notification;
     if (!Notify || Notify.permission === 'denied') return Promise.resolve(null);
     const subscribe = (): Promise<WalkSubscription | null> => {
-      const go = (reg: PushReg | null): Promise<WalkSubscription | null> => {
-        const manager = reg?.pushManager;
+      const key = urlBase64ToBytes(WALK_VAPID_PUBLIC_KEY);
+      const applicationServerKey = key.buffer.slice(key.byteOffset, key.byteOffset + key.byteLength) as ArrayBuffer;
+      const once = (manager: PushManagerLike | undefined): Promise<WalkSubscription | null> => {
         if (!manager) return Promise.resolve(null);
-        return manager
-          .subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToBytes(WALK_VAPID_PUBLIC_KEY),
-          })
-          .catch(() => null);
+        // Called in this turn, before any await. iOS rejects the call otherwise, and then
+        // no later row can be delivered once the app is frozen.
+        return manager.subscribe({ userVisibleOnly: true, applicationServerKey }).catch(() => null);
       };
-      if (registration?.pushManager) return go(registration);
+      const direct = (globalThis as { pushManager?: PushManagerLike }).pushManager;
+      if (direct?.subscribe) return once(direct);
+      if (registration?.pushManager) return once(registration.pushManager);
       const ready = globalThis.navigator?.serviceWorker?.ready;
       if (!ready || typeof ready.then !== 'function') return Promise.resolve(null);
       return ready
         .then((reg) => {
           registration = reg as PushReg;
-          return go(registration);
+          return once(registration?.pushManager);
         })
         .catch(() => null);
     };

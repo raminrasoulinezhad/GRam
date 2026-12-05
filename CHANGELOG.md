@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.20] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **The next walk row shows after the first.** The phone was keeping the first banner and swallowing the next one. The next row now clears that banner and shows on its own, including while GRam is in the background.
+
 ## [1.10.19] - 2026-12-04
 
 Storage schema **v8**, unchanged.

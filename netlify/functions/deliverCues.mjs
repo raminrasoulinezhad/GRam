@@ -22,12 +22,14 @@ export async function deliverWalk(store, id) {
       changed = true;
       continue;
     }
-    if (cue.at > now + 1000) continue;
-    if (state.cancelled && now - cue.at > 20000) {
+    // A finished walk drops rows that are still in the future. The row whose minute just
+    // arrived is the one the phone is waiting for, so a cancel must not eat it.
+    if (state.cancelled && cue.at > now + 15000) {
       cue.sent = true;
       changed = true;
       continue;
     }
+    if (cue.at > now + 1000) continue;
     cue.claim = `${now}:${Math.random().toString(36).slice(2)}`;
     due.push(cue);
     changed = true;

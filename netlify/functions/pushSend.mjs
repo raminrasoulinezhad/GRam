@@ -45,7 +45,7 @@ function vapidAuthorization(audience, privateKey) {
  * Returns the HTTP status. 404 and 410 mean the phone has dropped the subscription.
  */
 export async function sendWalkPush(subscription, body) {
-  const privateKey = process.env.WALK_VAPID_PRIVATE_KEY;
+  const privateKey = (process.env.WALK_VAPID_PRIVATE_KEY || '').trim();
   if (!privateKey) return 503;
   const endpoint = subscription?.endpoint;
   const p256dh = subscription?.keys?.p256dh;

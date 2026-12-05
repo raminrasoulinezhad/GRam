@@ -25,6 +25,10 @@ it('tells the iPhone the banner outright, so a frozen app can still show the nex
   expect(message).toContain('navigate');
   expect(message).not.toMatch(/tag:/);
   expect(send).not.toMatch(/Topic:/);
+  const worker = readFileSync(resolve(__dirname, '../../../public/sw.js'), 'utf8');
+  const pushHandler = worker.slice(worker.indexOf("addEventListener('push'"));
+  expect(pushHandler).toContain('showNotification');
+  expect(pushHandler).not.toContain('if (declarative && apple) return');
 });
 
 it('drops a row whose minute has already passed', () => {

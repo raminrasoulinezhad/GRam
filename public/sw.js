@@ -178,25 +178,29 @@ self.addEventListener('message', (event) => {
 self.addEventListener('push', (event) => {
   let title = 'Weird walking';
   let body = 'Change the treadmill.';
-  let declarative = false;
   try {
     const data = event.data ? event.data.json() : null;
     const note = data && data.notification && typeof data.notification === 'object' ? data.notification : data;
     if (note && typeof note.title === 'string' && note.title) title = note.title;
     if (note && typeof note.body === 'string' && note.body) body = note.body;
-    declarative = !!(data && data.web_push === 8030);
   } catch {
-    declarative = false;
+    // Show the banner anyway. A silent push makes the iPhone drop every later row.
   }
-  const apple = /iPhone|iPad|iPod/.test((self.navigator && self.navigator.userAgent) || '');
-  // The phone already shows a declarative message. Replacing it from here, with a tag,
-  // is what hid the second row.
-  if (declarative && apple) return;
+  // The first banner is still sitting there. Leaving it up, or reusing its tag, makes the
+  // iPhone swallow the next row. Close it, then show this row with no tag.
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon: '/icons/icon-192.png',
-    }),
+    (async () => {
+      try {
+        const existing = await self.registration.getNotifications();
+        for (const note of existing) note.close();
+      } catch {
+        // Still show this row.
+      }
+      await self.registration.showNotification(title, {
+        body,
+        icon: '/icons/icon-192.png',
+      });
+    })(),
   );
 });
 
