@@ -89,12 +89,12 @@ export function releaseWalkAlive(): void {
 export async function postWalkCue(
   body: string,
   kind: BeepKind,
-  opts?: { soundOnly?: boolean },
+  opts?: { soundOnly?: boolean; tag?: string },
 ): Promise<boolean> {
   const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
   if (!hidden) beep(kind);
   if (opts?.soundOnly) return true;
-  return showWalkNotification(body);
+  return showWalkNotification(body, opts?.tag ?? 'gram-walk');
 }
 
 /** Future cues, handed to the OS when the browser can show one at a chosen time. */
@@ -157,29 +157,20 @@ export function askWalkNotifications(): void {
   void Notify.requestPermission().catch(() => undefined);
 }
 
-async function showWalkNotification(body: string): Promise<boolean> {
+async function showWalkNotification(body: string, tag: string): Promise<boolean> {
   const Notify = notificationCtor();
   if (Notify === null || Notify.permission !== 'granted') return false;
-  const tag = `gram-walk-${Date.now()}`;
-  const plain = { body, tag, icon: '/icons/icon-192.png' };
   try {
     const reg = await navigator.serviceWorker?.getRegistration?.();
-    // Pull the worker that knows how to show a banner. An old one ignores the message.
-    void reg?.update?.();
-    if (reg?.active) {
-      const shown = await askWorker(reg.active, body, tag);
-      if (shown) return true;
-    }
+    // The worker shows it. A second call from the page at the same time is what made the
+    // iPhone stop accepting later rows.
+    if (reg?.active) return askWorker(reg.active, body, tag);
     if (reg) {
-      try {
-        await reg.showNotification('Weird walking', plain);
-      } catch {
-        await reg.showNotification('Weird walking', { body, tag });
-      }
+      await reg.showNotification('Weird walking', { body, tag, icon: '/icons/icon-192.png' });
       return true;
     }
   } catch {
-    // The page notification below only appears while GRam is the app in front.
+    return false;
   }
   try {
     new Notify('Weird walking', { body, tag });

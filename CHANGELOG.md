@@ -6,6 +6,15 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.17] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **Every walk row gets a notification.** The iPhone was keeping the first banner and then refusing the rest. Each row replaces that banner with its own.
+- **Time, slope, and speed share the row.** Each field is wide enough to read, and Remove still fits beside them.
+
 ## [1.10.16] - 2026-12-04
 
 Storage schema **v8**, unchanged.

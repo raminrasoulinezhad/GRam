@@ -130,17 +130,40 @@ self.addEventListener('message', (event) => {
   if (!data || data.type !== 'gram-walk-cue' || typeof data.body !== 'string') return;
   const tag = typeof data.tag === 'string' ? data.tag : 'gram-walk';
   const port = event.ports && event.ports[0];
-  // iPhone rejects a notification that carries vibrate or renotify, and then shows nothing.
-  // Title, body, and icon are the options a home-screen app is allowed to raise while another
-  // app is in front.
   const tell = (ok) => {
-    if (port) port.postMessage({ ok });
+    try {
+      if (port) port.postMessage({ ok });
+    } catch {
+      // The page already moved on. The banner is what matters.
+    }
   };
+  // One banner per row. Leaving the previous one up makes the iPhone refuse the next,
+  // and after a few refusals it refuses them all.
   event.waitUntil(
-    self.registration
-      .showNotification('Weird walking', { body: data.body, tag, icon: '/icons/icon-192.png' })
-      .catch(() => self.registration.showNotification('Weird walking', { body: data.body, tag }))
-      .then(() => tell(true))
-      .catch(() => tell(false)),
+    (async () => {
+      try {
+        const existing = await self.registration.getNotifications();
+        for (const note of existing) {
+          if (String(note.tag || '').indexOf('gram-walk') === 0) note.close();
+        }
+      } catch {
+        // Still try to show this row.
+      }
+      try {
+        await self.registration.showNotification('Weird walking', {
+          body: data.body,
+          tag,
+          icon: '/icons/icon-192.png',
+        });
+        tell(true);
+      } catch {
+        try {
+          await self.registration.showNotification('Weird walking', { body: data.body, tag });
+          tell(true);
+        } catch {
+          tell(false);
+        }
+      }
+    })(),
   );
 });

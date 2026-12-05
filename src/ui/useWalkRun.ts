@@ -28,6 +28,8 @@ export function useWalkRun(): void {
   const cued = useRef<number | null>(null);
   const startedAt = useRef<number | null>(null);
   const posting = useRef(false);
+  const tries = useRef(0);
+  const triedIndex = useRef<number | null>(null);
 
   useEffect(() => {
     if (!active) return;
@@ -45,6 +47,8 @@ export function useWalkRun(): void {
       cued.current = null;
       startedAt.current = null;
       posting.current = false;
+      tries.current = 0;
+      triedIndex.current = null;
       releaseWalkAlive();
       void cancelWalkCues();
       return;
@@ -65,15 +69,24 @@ export function useWalkRun(): void {
       finishWalk();
       return;
     }
+    if (triedIndex.current !== cue.index) {
+      triedIndex.current = cue.index;
+      tries.current = 0;
+    }
+    // A few tries covers a phone that was busy. Asking every second is what made it refuse
+    // every notification after the first.
+    if (tries.current >= 3) return;
+    tries.current += 1;
     const body = cue.kind === 'done' ? WALK_DONE_CUE : cue.body;
     const kind = cue.kind === 'done' ? 'done' : 'go';
     const covered = cueCoveredByOs(active.parts, active.startedAt, cue.index);
+    const tag = `gram-walk-${cue.index}`;
     posting.current = true;
-    const sent = covered ? postWalkCue(body, kind, { soundOnly: true }) : postWalkCue(body, kind);
+    const sent = covered
+      ? postWalkCue(body, kind, { soundOnly: true, tag })
+      : postWalkCue(body, kind, { tag });
     void Promise.resolve(sent).then((ok) => {
       posting.current = false;
-      // A rejected banner is tried again on the next tick. Marking it sent is how the last
-      // build stayed silent: the phone never showed it, and we never asked a second time.
       if (ok === false) return;
       cued.current = cue.index;
       if (cue.kind === 'done') finishWalk();

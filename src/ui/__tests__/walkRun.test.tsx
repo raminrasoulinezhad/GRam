@@ -36,16 +36,41 @@ it('announces from the overall clock until the walk is over', async () => {
   store().startWalk();
   await render(<Probe />);
 
-  expect(cue).toHaveBeenCalledWith(expect.stringContaining('0°'), 'go');
+  expect(cue).toHaveBeenCalledWith(expect.stringContaining('0°'), 'go', { tag: 'gram-walk-0' });
   expect(cue.mock.calls[0][0]).toContain('3.0 mph');
 
   await act(async () => {
     jest.advanceTimersByTime(10 * 60 * 1000);
   });
 
-  expect(cue).toHaveBeenLastCalledWith(expect.stringContaining('Walk finished'), 'done');
+  expect(cue).toHaveBeenLastCalledWith(expect.stringContaining('Walk finished'), 'done', {
+    tag: 'gram-walk-1',
+  });
   expect(store().activeWalk).toBeNull();
   expect(store().walkLog).toHaveLength(1);
+});
+
+it('gives every row its own notification', async () => {
+  store().addWalk();
+  store().addWalkPart();
+  store().startWalk();
+  await render(<Probe />);
+
+  await act(async () => {
+    jest.advanceTimersByTime(10 * 60 * 1000);
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(10 * 60 * 1000);
+  });
+
+  expect(cue.mock.calls.map((call) => call[2]?.tag)).toEqual([
+    'gram-walk-0',
+    'gram-walk-1',
+    'gram-walk-2',
+  ]);
+  expect(cue).toHaveBeenLastCalledWith(expect.stringContaining('Walk finished'), 'done', {
+    tag: 'gram-walk-2',
+  });
 });
 
 it('still says the current incline when the app is opened mid-part', async () => {
