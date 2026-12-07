@@ -6,6 +6,15 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.22] - 2026-12-07
+
+Storage schema **v7**, unchanged.
+
+### Added
+
+- **Abs is a muscle chip.** Crunches, the ab roller, the hanging and lying leg raises, and the sit-ups were already tagged abdominals. The chip is how you reach them without typing. Standing leg swings stay what they are.
+- **Sumo Squat.** Weight and reps, wide stance, toes out. The photo is the same stance as the plié dumbbell squat. Searching "somu squat" finds it.
+
 ## [1.10.21] - 2026-12-07
 
 Storage schema **v7**, unchanged from the release before Weird walking.

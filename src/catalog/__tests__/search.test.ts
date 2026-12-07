@@ -182,9 +182,12 @@ describe('the exercises the dataset was missing', () => {
     expect(getExercise('FitRam_Battle_Ropes')!.kind).toBe('time');
   });
 
-  it('writes instructions for every one of them, since there are no photos', () => {
+  it('writes instructions for every one of them', () => {
+    const published = new Set(
+      EXERCISES.filter((x) => !x.id.startsWith('FitRam_')).flatMap((x) => x.images),
+    );
     for (const e of EXERCISES.filter((x) => x.id.startsWith('FitRam_'))) {
-      expect(e.images).toEqual([]);
+      expect(e.images.every((path) => published.has(path))).toBe(true);
       expect(e.instructions.length).toBeGreaterThanOrEqual(4);
     }
   });

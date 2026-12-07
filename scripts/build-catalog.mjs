@@ -516,6 +516,32 @@ const SUPPLEMENT = [
       'Record the time and the distance shown on the console.',
     ],
   },
+  {
+    id: 'FitRam_Sumo_Squat',
+    name: 'Sumo Squat',
+    category: 'strength',
+    level: 'beginner',
+    force: 'push',
+    mechanic: 'compound',
+    equipment: 'dumbbell',
+    kind: 'weight_reps',
+    /*
+     * A wide stance with the toes turned out, the dumbbell hanging between the legs. Quads
+     * still do the knee bend. The wide stance is what brings the adductors in as a prime
+     * mover and shifts more of the hip extension onto the glutes than a narrow squat does.
+     * The photograph is the dataset's plié squat, which is this same stance.
+     */
+    primaryMuscles: ['quadriceps', 'glutes', 'adductors'],
+    secondaryMuscles: ['hamstrings', 'calves'],
+    images: ['Plie_Dumbbell_Squat/0.jpg', 'Plie_Dumbbell_Squat/1.jpg'],
+    instructions: [
+      'Stand with your feet well outside shoulder width and your toes turned out, a dumbbell held in both hands between your legs.',
+      'Brace your midsection and sit straight down, keeping your knees tracking over your toes.',
+      'Go to at least parallel, or as deep as you can without your heels lifting or your knees caving in.',
+      'Drive through the floor and stand back up, squeezing the glutes at the top.',
+      'Record the weight and the reps.',
+    ],
+  },
 ];
 
 /**
@@ -602,6 +628,17 @@ async function main() {
     // Supplement entries may state their own kind; the derivation is a guess from category and
     // force, and a rope wave is timed rather than measured in metres.
     normalised.kind = e.kind ?? defaultSetKind(normalised);
+    // Crunches, the ab wheel, and the leg raises that are actually abdominal work already
+    // carry the tag upstream. This catches a rebuild that drops it. Standing "front/side/rear
+    // leg raises" are hip swings, not that exercise, and the pattern below does not match them.
+    if (
+      /crunch|ab roller|ab wheel|hanging leg raise|lying leg raise|leg pull-in|sit-up/i.test(
+        normalised.name,
+      ) &&
+      !normalised.primaryMuscles.includes('abdominals')
+    ) {
+      normalised.primaryMuscles.push('abdominals');
+    }
     return normalised;
   });
 

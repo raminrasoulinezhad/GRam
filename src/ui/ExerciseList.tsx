@@ -55,8 +55,10 @@ export function ExerciseList({
   initialQuery = '',
 }: Props) {
   const [query, setQuery] = useState(initialQuery);
-  const [group, setGroup] = useState<TrainingGroup | null>(null);
-  const muscle = pinnedMuscle ?? (group ? GROUP_MUSCLES[group] : null);
+  const [group, setGroup] = useState<TrainingGroup | 'abs' | null>(null);
+  const muscle =
+    pinnedMuscle ??
+    (group === 'abs' ? (['abdominals'] as Muscle[]) : group ? GROUP_MUSCLES[group] : null);
 
   const sessions = useStore(selectSessions);
   const history = useMemo(() => setCountsByExercise(sessions), [sessions]);
@@ -103,10 +105,10 @@ export function ExerciseList({
       {/*
        * The only filter, and every option is on screen at once.
        *
-       * Nine tags fit in two wrapped lines, so nothing hides behind a horizontal scroll the way
-       * seventeen muscles did - a filter you have to go looking for is one nobody uses. These
-       * are the eight groups people actually plan around, the same ones the week review checks;
-       * calves, abs, forearms and the rest are still a word away in the search box.
+       * The chips are the groups people plan around, plus Abs. Abs is not one of the eight the
+       * week review asks for twice a week - that check would nag about a muscle most plans only
+       * train as assistance - but it is a real filter, and crunches and leg raises have to be
+       * reachable without typing. Calves, forearms and the rest stay a word away in the search box.
        *
        * Filtering keeps exercises whose PRIMARY muscle is in the group, so tapping Chest gets
        * chest exercises rather than the hundred movements that involve the chest somewhere.
@@ -130,6 +132,12 @@ export function ExerciseList({
               testID={`muscle-${GROUP_LABEL[g]}`}
             />
           ))}
+          <Chip
+            label="Abs"
+            active={group === 'abs'}
+            onPress={() => setGroup(group === 'abs' ? null : 'abs')}
+            testID="muscle-Abs"
+          />
         </View>
       ) : null}
 

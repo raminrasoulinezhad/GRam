@@ -59,6 +59,7 @@ describe('filters', () => {
     await renderList();
     expect(screen.getByTestId('muscle-all')).toBeTruthy();
     expect(screen.getByTestId('muscle-Chest')).toBeTruthy();
+    expect(screen.getByTestId('muscle-Abs')).toBeTruthy();
 
     // The equipment, category and difficulty rows and their toggle are gone.
     expect(screen.queryByTestId('toggle-filters')).toBeNull();
@@ -81,6 +82,16 @@ describe('filters', () => {
     await fireEvent.press(screen.getByTestId('muscle-Chest'));
     // 151 exercises involve the chest; far fewer actually target it.
     expect(screen.getByText(/^\d+ exercises$/).props.children.join('')).not.toBe('151 exercises');
+  });
+
+  it('narrows to abdominal exercises when Abs is tapped', async () => {
+    await renderList();
+    await fireEvent.press(screen.getByTestId('muscle-Abs'));
+    const count = Number(
+      screen.getByText(/^\d+ exercises$/).props.children.join('').split(' ')[0],
+    );
+    expect(count).toBeGreaterThan(20);
+    expect(count).toBeLessThan(EXERCISES.length);
   });
 });
 

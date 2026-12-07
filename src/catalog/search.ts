@@ -194,6 +194,8 @@ const ALSO_KNOWN_AS: Record<string, string[]> = {
   'Chin-Up': ['chinup'],
   Pullups: ['pull up', 'pullup'],
   Barbell_Full_Squat: ['back squat'],
+  // The name people ask for, and the spelling it was asked for under.
+  FitRam_Sumo_Squat: ['somu squat', 'somu'],
   Bent_Over_Barbell_Row: ['barbell row', 'bent over row'],
 };
 

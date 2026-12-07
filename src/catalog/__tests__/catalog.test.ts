@@ -17,7 +17,7 @@ describe('bundled catalog integrity', () => {
   it('ships the full dataset plus our own additions', () => {
     const supplement = EXERCISES.filter((e) => isSupplement(e.id));
     expect(EXERCISES.length - supplement.length).toBe(873);
-    expect(supplement.length).toBe(23);
+    expect(supplement.length).toBe(24);
   });
 
   it('has unique ids and names', () => {
@@ -48,11 +48,15 @@ describe('bundled catalog integrity', () => {
   });
 
   it('gives every upstream exercise demonstration images', () => {
-    // Our own additions have none - there is no photograph of them that would be ours to use,
-    // and the row falls back to the drawn muscle glyph. They pay for it with instructions.
+    // Our own additions have no photograph that would be ours to use. A path is allowed only
+    // when it already belongs to an upstream exercise, which is how Sumo Squat shows the plié
+    // stance. Anything else falls back to the drawn muscle glyph, and pays for it with instructions.
+    const published = new Set(
+      EXERCISES.filter((e) => !isSupplement(e.id)).flatMap((e) => e.images),
+    );
     for (const e of EXERCISES) {
       if (isSupplement(e.id)) {
-        expect(e.images).toEqual([]);
+        expect(e.images.every((path) => published.has(path))).toBe(true);
         expect(e.instructions.length).toBeGreaterThan(0);
       } else {
         expect(e.images.length).toBeGreaterThan(0);
@@ -143,6 +147,49 @@ describe('searchExercises', () => {
 
   it('returns an empty array rather than throwing on no match', () => {
     expect(searchExercises({ query: 'zzzzzzz' })).toEqual([]);
+  });
+
+  it('tags crunches, the ab roller and the abdominal leg raises as abs', () => {
+    const named = [
+      'Crunches',
+      'Ab Roller',
+      'Ab Wheel Rollout',
+      'Hanging Leg Raise',
+      'Flat Bench Lying Leg Raise',
+      'Reverse Crunch',
+      'Cable Crunch',
+      'Decline Crunch',
+      'Leg Pull-In',
+    ];
+    for (const name of named) {
+      const exercise = EXERCISES.find((e) => e.name === name);
+      expect(exercise?.primaryMuscles).toContain('abdominals');
+    }
+    for (const exercise of EXERCISES) {
+      if (
+        /crunch|ab roller|ab wheel|hanging leg raise|lying leg raise|leg pull-in|sit-up/i.test(
+          exercise.name,
+        )
+      ) {
+        expect(exercise.primaryMuscles).toContain('abdominals');
+      }
+    }
+  });
+
+  it('does not call a standing leg swing an ab exercise', () => {
+    for (const id of ['Front_Leg_Raises', 'Rear_Leg_Raises', 'Side_Leg_Raises']) {
+      expect(getExercise(id)?.primaryMuscles).not.toContain('abdominals');
+    }
+  });
+
+  it('adds Sumo Squat as a weight and reps movement with a photo of that stance', () => {
+    const sumo = getExercise('FitRam_Sumo_Squat');
+    expect(sumo?.name).toBe('Sumo Squat');
+    expect(sumo?.kind).toBe('weight_reps');
+    expect(sumo?.images).toEqual(['Plie_Dumbbell_Squat/0.jpg', 'Plie_Dumbbell_Squat/1.jpg']);
+    expect(sumo?.primaryMuscles).toEqual(expect.arrayContaining(['quadriceps', 'glutes', 'adductors']));
+    const found = searchExercises({ query: 'somu squat' });
+    expect(found[0]?.id).toBe('FitRam_Sumo_Squat');
   });
 
   it('stays fast enough for search-as-you-type', () => {
