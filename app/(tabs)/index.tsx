@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { exerciseName } from '@/catalog';
 import { countLoggedSets } from '@/analytics/volume';
 import { isPlanStale, weeksSince } from '@/analytics/planReview';
@@ -10,8 +10,6 @@ import { WEEKDAYS, WEEKDAY_LABEL, WEEKDAY_SHORT, type Weekday } from '@/store/ty
 import { resumableSession, useStore } from '@/store/useStore';
 import { Body, Button, Card, Chip, Dim, Empty, Screen } from '@/ui/components';
 import { WeekReview } from '@/ui/WeekReview';
-import { useStartWalk } from '@/ui/useStartWalk';
-import { formatClock, formatIncline, formatSpeed, partSpan, walkMinutes, walkSeconds } from '@/lib/walk';
 import { theme } from '@/ui/theme';
 
 export default function PlansScreen() {
@@ -22,17 +20,6 @@ export default function PlansScreen() {
   const startSession = useStore((s) => s.startSession);
   const startEmptySession = useStore((s) => s.startEmptySession);
   const discardSession = useStore((s) => s.discardSession);
-  const walk = useStore((s) => s.walk);
-  const activeWalk = useStore((s) => s.activeWalk);
-  const addWalk = useStore((s) => s.addWalk);
-  const startWalk = useStartWalk();
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (!activeWalk) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [activeWalk]);
 
   /*
    * Derived from the sessions rather than looked up by the pointer, so a workout outlives
@@ -95,52 +82,7 @@ export default function PlansScreen() {
           </Pressable>
         ) : null}
 
-        {walk ? (
-          <Card style={[s.walkCard, activeWalk ? s.walkLive : undefined]}>
-            <Pressable
-              onPress={() => router.push((activeWalk ? '/walk-run' : '/walk') as Href)}
-              testID="open-walk"
-              style={s.walkOpen}
-            >
-              <View style={s.planHeader}>
-                <View style={s.walkText}>
-                  {activeWalk ? <Text style={s.resumeLabel}>WALK IN PROGRESS</Text> : null}
-                  <Text style={s.planName}>Weird walking</Text>
-                  <Dim>
-                    {activeWalk
-                      ? `${formatClock(
-                          Math.min(
-                            walkSeconds(activeWalk.parts),
-                            (now - activeWalk.startedAt) / 1000,
-                          ),
-                        )} of ${formatClock(walkSeconds(activeWalk.parts))}`
-                      : `${walkMinutes(walk.parts)} min · ${walk.parts.length} part${walk.parts.length === 1 ? '' : 's'}`}
-                  </Dim>
-                </View>
-                <Ionicons name="chevron-forward" size={20} color={theme.color.textFaint} />
-              </View>
-              <Body style={s.preview} numberOfLines={2}>
-                {(activeWalk ?? walk).parts
-                  .slice(0, 2)
-                  .map(
-                    (p, i) =>
-                      `${partSpan((activeWalk ?? walk).parts, i)} · ${formatIncline(p.incline)} · ${formatSpeed(p.speedMph)}`,
-                  )
-                  .join('  ·  ')}
-              </Body>
-            </Pressable>
-            <View style={s.walkActions}>
-              <Button
-                label={activeWalk ? 'Resume' : 'Start'}
-                onPress={() => void startWalk()}
-                style={{ flex: 1 }}
-                testID="start-walk"
-              />
-            </View>
-          </Card>
-        ) : null}
-
-        {plans.length === 0 && !walk ? (
+        {plans.length === 0 ? (
           <Empty
             title="No training days yet"
             hint="Each plan is one day of your week - Push, Pull, Legs, or whatever suits you. Add one below, then start it at the gym."
@@ -259,22 +201,6 @@ export default function PlansScreen() {
         />
 
         <WeekReview />
-
-        {walk ? null : (
-          <View style={s.addRow} testID="add-walk">
-            <Text style={s.addLabel}>ADD A WALK</Text>
-            <Button
-              label="Add Weird walking"
-              variant="secondary"
-              onPress={() => {
-                addWalk();
-                router.push('/walk' as Href);
-              }}
-              testID="add-walk-button"
-            />
-            <Dim>One walk, above your days. It is not a weekday.</Dim>
-          </View>
-        )}
       </ScrollView>
     </Screen>
   );
@@ -317,21 +243,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     borderColor: theme.color.accent,
     backgroundColor: theme.color.accentDim,
-  },
-  // Colour only. The row form above is for a label beside a chevron. Putting the walk's
-  // Resume button in that row shoves it past the right edge of the phone.
-  walkCard: { width: '100%', maxWidth: '100%', alignSelf: 'stretch' },
-  walkLive: {
-    borderColor: theme.color.accent,
-    backgroundColor: theme.color.accentDim,
-  },
-  walkOpen: { width: '100%', maxWidth: '100%' },
-  walkText: { flex: 1, minWidth: 0 },
-  walkActions: {
-    flexDirection: 'row',
-    width: '100%',
-    maxWidth: '100%',
-    marginTop: theme.space(3),
   },
   resumeLabel: {
     color: theme.color.accent,
