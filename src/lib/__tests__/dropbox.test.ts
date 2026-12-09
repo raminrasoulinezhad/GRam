@@ -65,3 +65,15 @@ test('a 401 on upload refreshes once and retries', async () => {
   expect(await uploadToDropbox('{}')).toBe('ok');
   expect(fetchMock.mock.calls[3][1].headers.Authorization).toBe('Bearer a2');
 });
+
+test('blocked storage reads as not connected instead of crashing the app', () => {
+  const saved = (globalThis as any).localStorage;
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get: () => {
+      throw new Error('SecurityError');
+    },
+  });
+  expect(isDropboxConnected()).toBe(false);
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: saved });
+});

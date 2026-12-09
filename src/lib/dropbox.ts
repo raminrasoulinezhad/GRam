@@ -29,17 +29,27 @@ export function subscribeDropbox(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+// Both run at the app root on every render: touching localStorage throws where the browser
+// blocks storage, and a throw there blanks the app for everyone, Dropbox or not.
 export function isDropboxSupported(): boolean {
-  return (
-    Platform.OS === 'web' &&
-    typeof window !== 'undefined' &&
-    typeof localStorage !== 'undefined' &&
-    !!globalThis.crypto?.subtle
-  );
+  try {
+    return (
+      Platform.OS === 'web' &&
+      typeof window !== 'undefined' &&
+      typeof localStorage !== 'undefined' &&
+      !!globalThis.crypto?.subtle
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function isDropboxConnected(): boolean {
-  return typeof localStorage !== 'undefined' && localStorage.getItem(TOKEN_KEY) !== null;
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(TOKEN_KEY) !== null;
+  } catch {
+    return false;
+  }
 }
 
 function redirectUri(): string {
