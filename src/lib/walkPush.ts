@@ -1,4 +1,5 @@
 import type { WalkPart } from '@/store/types';
+import { base64UrlToBytes, bytesToBase64Url, encryptPushPayload } from './pushCrypto';
 import { walkCuePlan } from './walk';
 
 /**
@@ -85,15 +86,6 @@ function watchRegistration(): void {
 
 if (typeof process === 'undefined' || process.env.NODE_ENV !== 'test') watchRegistration();
 
-function urlBase64ToBytes(value: string): Uint8Array {
-  const pad = '='.repeat((4 - (value.length % 4)) % 4);
-  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + pad;
-  const raw = globalThis.atob(padded);
-  const out = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return out;
-}
-
 /** True once the site accepted this walk's later rows. The page then stays quiet about them. */
 export function walkPushArmed(): boolean {
   return armed;
@@ -126,7 +118,7 @@ function askForSubscription(): Promise<WalkSubscription | null> {
       return Promise.resolve(null);
     }
     const subscribe = (): Promise<WalkSubscription | null> => {
-      const key = urlBase64ToBytes(WALK_VAPID_PUBLIC_KEY);
+      const key = base64UrlToBytes(WALK_VAPID_PUBLIC_KEY);
       const applicationServerKey = key.buffer.slice(key.byteOffset, key.byteOffset + key.byteLength) as ArrayBuffer;
       const once = (manager: PushManagerLike | undefined): Promise<WalkSubscription | null> => {
         if (!manager) return Promise.resolve(null);
@@ -172,39 +164,103 @@ export async function publishWalkPush(
   parts: readonly WalkPart[],
   startedAt: number,
 ): Promise<boolean> {
-  armed = await sendToSite(subscription, { id: String(startedAt), cues: futureWalkCues(parts, startedAt) });
-  return armed;
-}
-
-async function sendToSite(
-  subscription: WalkSubscription,
-  body: { id: string; cues: ScheduledCue[] },
-): Promise<boolean> {
   const json = subscription.toJSON ? subscription.toJSON() : subscription;
-  if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) {
+  const p256dh = json.keys?.p256dh;
+  const auth = json.keys?.auth;
+  if (!json.endpoint || !p256dh || !auth) {
     problem = 'subscribe';
+    armed = false;
     return false;
   }
+  let cues: { at: number; tag: string; payload: string }[];
   try {
+    const navigate = `${globalThis.location?.origin ?? ''}/walk-run`;
+    cues = await Promise.all(
+      futureWalkCues(parts, startedAt).map(async (cue) => ({
+        at: cue.at,
+        tag: cue.tag,
+        payload: bytesToBase64Url(
+          await encryptPushPayload(JSON.stringify(walkPushMessage(cue.body, navigate)), p256dh, auth),
+        ),
+      })),
+    );
+  } catch {
+    problem = 'unsupported';
+    armed = false;
+    return false;
+  }
+  // A walk resumed from My week publishes again. The old copy on the site must not send too.
+  if (savedWalkPushId()) cancelWalkPush();
+  const id = newWalkPushId();
+  try {
+    // The push address only. The keys stay on the phone, so the site cannot open the rows.
     const response = await fetch('/.netlify/functions/walk-schedule', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...body, subscription: { endpoint: json.endpoint, keys: json.keys } }),
+      body: JSON.stringify({ id, endpoint: json.endpoint, cues }),
     });
     problem = response.ok ? null : response.status === 503 ? 'unconfigured' : 'server';
-    return response.ok;
+    armed = response.ok;
   } catch {
     problem = 'network';
-    return false;
+    armed = false;
+  }
+  return armed;
+}
+
+/**
+ * The banner, as iOS 18.4+ shows it straight from the push without waking GRam. No `tag`: a
+ * tagged banner replaces the last one silently, which is how the second row used to vanish.
+ */
+export function walkPushMessage(body: string, navigate: string) {
+  return {
+    web_push: 8030,
+    notification: { title: 'Weird walking', lang: 'en', body, navigate, silent: false },
+  };
+}
+
+/**
+ * A random id for this walk on the site, kept on the phone so Finish can cancel it later, even
+ * after a reload. Random rather than the start time, so nobody else can guess it and cancel
+ * someone's walk.
+ */
+const PUSH_ID_KEY = 'gram-walk-push-id';
+
+function newWalkPushId(): string {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  try {
+    globalThis.localStorage?.setItem(PUSH_ID_KEY, id);
+  } catch {
+    // Private mode: Finish in this launch still has it below.
+  }
+  lastId = id;
+  return id;
+}
+
+let lastId: string | null = null;
+
+function savedWalkPushId(): string | null {
+  try {
+    return globalThis.localStorage?.getItem(PUSH_ID_KEY) ?? lastId;
+  } catch {
+    return lastId;
   }
 }
 
 /** Drops rows that have not been sent yet. A row that is due right now is still delivered. */
-export function cancelWalkPush(startedAt: number): void {
+export function cancelWalkPush(): void {
   armed = false;
+  const id = savedWalkPushId();
+  if (!id) return;
+  try {
+    globalThis.localStorage?.removeItem(PUSH_ID_KEY);
+  } catch {
+    // Nothing to forget.
+  }
+  lastId = null;
   void fetch('/.netlify/functions/walk-schedule', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ cancel: true, id: String(startedAt) }),
+    body: JSON.stringify({ cancel: true, id }),
   }).catch(() => undefined);
 }

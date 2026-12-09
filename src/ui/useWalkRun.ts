@@ -53,7 +53,7 @@ export function useWalkRun(): void {
       triedIndex.current = null;
       releaseWalkAlive();
       void cancelWalkCues();
-      if (id !== null) cancelWalkPush(id);
+      if (id !== null) cancelWalkPush();
       return;
     }
     if (startedAt.current !== active.startedAt) {

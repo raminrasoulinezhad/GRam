@@ -5,8 +5,8 @@ const LATE_MS = 2 * 60 * 1000;
 /**
  * Sends every row that is due, once.
  *
- * The long wait and the once-a-minute check both call this. The claim is what keeps a row
- * from being sent twice when they overlap.
+ * The claim is what keeps a row from being sent twice if a retried invocation overlaps the
+ * one still running.
  */
 export async function deliverWalk(store, id) {
   const state = await store.get(id, { type: 'json' });
@@ -45,7 +45,7 @@ export async function deliverWalk(store, id) {
     if (!current || current.sent || current.claim !== cue.claim) continue;
     let status = 0;
     try {
-      status = await sendWalkPush(latest.subscription, current.body);
+      status = await sendWalkPush(latest.endpoint, current.payload);
     } catch {
       status = 0;
     }
@@ -62,13 +62,4 @@ export async function deliverWalk(store, id) {
     }
   }
   if (write) await store.setJSON(id, latest);
-}
-
-export async function deliverDueWalks(store) {
-  const listed = await store.list();
-  const blobs = listed && listed.blobs ? listed.blobs : [];
-  for (const blob of blobs) {
-    if (!blob || !/^\d+$/.test(blob.key)) continue;
-    await deliverWalk(store, blob.key);
-  }
 }

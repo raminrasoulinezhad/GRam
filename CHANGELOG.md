@@ -6,6 +6,21 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.28] - 2026-12-08
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **Walk alerts are encrypted on the phone.** The site gets only each row's time, the phone's push address and ciphertext it has no key for. Before, it received the row text along with the phone's push keys.
+- **The site forgets a walk once it ends.** A finished or cancelled walk's record is deleted instead of kept.
+- **Walks from different people run side by side.** Each walk has its own random id. Starting one no longer cancels another person's, and nobody can guess an id to cancel or overwrite someone else's walk.
+- **The site refuses rows more than six hours ahead,** so nothing can keep it awake, and billing, for longer than a walk.
+
+### Removed
+
+- **The once-a-minute backup sender.** It ran all month whether or not anyone walked. The background sender delivers every row on its own, and Netlify retries it if it fails.
+
 ## [1.10.27] - 2026-12-08
 
 Storage schema **v8**, unchanged.

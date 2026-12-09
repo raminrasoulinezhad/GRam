@@ -36,16 +36,20 @@ export default async (req) => {
     return;
   }
   const id = typeof body.id === 'string' ? body.id : '';
-  if (!/^\d+$/.test(id)) return;
+  if (!/^[a-f0-9]{32}$/.test(id)) return;
 
   const store = getStore({ name: STORE, consistency: 'strong' });
   const started = Date.now();
   while (Date.now() - started < BUDGET_MS) {
     const state = await store.get(id, { type: 'json' });
-    if (!state || !Array.isArray(state.cues) || state.cancelled) return;
+    if (!state || !Array.isArray(state.cues)) return;
     const now = Date.now();
     const next = state.cues.filter((cue) => !cue.sent).sort((a, b) => a.at - b.at)[0];
-    if (!next) return;
+    // Finished or cancelled: nothing of this walk is kept. A row due right now still goes first.
+    if (!next || (state.cancelled && next.at > now + 15000)) {
+      await store.delete(id);
+      return;
+    }
     if (next.at <= now + 1000) {
       await deliverWalk(store, id);
       await sleep(1000);

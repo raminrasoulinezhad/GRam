@@ -16,8 +16,10 @@ Why this is written down rather than assumed:
    licence is a very different risk from redistributing them to strangers at scale.
 2. **No store means no store obligations.** No review cycles, no privacy nutrition labels, no
    account deletion endpoints, no age ratings, no annual renewal pressure to keep an app alive.
-3. **It stays honest about what it is.** A personal tool, with no account, no server, and
-   nothing transmitted anywhere.
+3. **It stays honest about what it is.** A personal tool, with no account. Plans and workouts
+   are never transmitted. Weird walking's background alerts are the one thing that touches a server,
+   and only as ciphertext the server cannot read (see
+   [Background alerts](#background-alerts-for-weird-walking)).
 
 This decision is structural, not just documentary: `eas.json` has no `submit` configuration and
 no store-targeted build profile. Publishing would require deliberately adding them back.
@@ -240,8 +242,15 @@ Normal updates, OTA or APK, never do.
 
 ## Background alerts for Weird walking
 
-iOS freezes a home-screen web app as soon as another app is in front, so the page can't raise a walk's later rows. The site sends each one as a Web Push at its minute instead. For that to work:
+iOS freezes a home-screen web app as soon as another app is in front, so the page can't raise a walk's later rows. The site sends each one as a Web Push at its minute instead.
+
+**What leaves the phone, and what doesn't.** When a walk starts, the phone encrypts each row's text ("Set incline to 4 and speed to 3.0 mph") with its own push keys, using standard Web Push encryption (RFC 8291). Netlify receives a random walk id, the phone's push address and, for each row, a time and that ciphertext. The keys never leave the phone, so neither Netlify nor Apple's push service can read the rows. When the walk finishes or is cancelled, the site deletes the walk's record. A walk that never reaches its end, for example because the site's sender crashed, can leave its record behind.
+
+**Limits that keep the cost bounded.** The site refuses rows more than six hours ahead, more than 64 rows, and payloads over Apple's 4 KB. Each walk has its own random id, so walks from different people run side by side and can't cancel or overwrite each other.
+
+**Cost.** One background function stays awake for the length of the walk, at Netlify's default 1 GB that's about 2.5 credits for a 30-minute walk. Nothing runs when nobody is walking.
+
+**Setup.**
 
 - **The `WALK_VAPID_PRIVATE_KEY` environment variable** in Netlify holds the private half of the public key in `src/lib/walkPush.ts` and `netlify/functions/pushSend.mjs`. If it is missing, a walk says so on its run screen.
-- **It only works on the production deploy.** The once-a-minute backup sender (`walk-due`) is a scheduled function, and Netlify runs those only on published deploys, never on branch deploys.
 - **Sound and vibration:** iOS plays its standard notification sound and buzzes for a web push. A web app can't choose its own sound. Silent mode, a Focus, or turning off GRam's notifications in the iPhone Settings app mutes it.

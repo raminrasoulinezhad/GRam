@@ -81,8 +81,11 @@ your backup all move with it.
 No. No subscription, no account, no ads.
 
 **Where is my data?**
-On your phone, and nowhere else. There's no server and no account, so nothing is uploaded and
-nobody — including me — can see your training.
+On your phone. There's no account, and your plans and workouts are never uploaded, so nobody,
+including me, can see your training. The one exception is a Weird walking alert, which has to come
+from a server to reach a phone in the background. The phone encrypts each alert to itself before
+handing it over, so the server holds only the times and a push address, and deletes them when the
+walk ends.
 
 **Can I back it up, or move it to another phone?**
 Yes. **Profile → Backup and transfer → Export** writes a `GRam` folder holding every plan,

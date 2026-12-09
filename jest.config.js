@@ -20,6 +20,9 @@ module.exports = {
    * shrug. Warm, the whole suite still finishes in about 7 seconds.
    */
   testTimeout: 30000,
+  // The Netlify functions are plain ESM (.mjs), which the preset does not transform. Their tests
+  // need it to load them at all.
+  transform: { '^.+\\.mjs$': require('jest-expo/jest-preset').transform['\\.[jt]sx?$'] },
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },

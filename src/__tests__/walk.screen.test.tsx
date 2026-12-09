@@ -61,7 +61,16 @@ describe('a walk whose rows the site will not deliver', () => {
       store().addWalk();
       store().startWalk();
       const walk = store().activeWalk!;
-      await publishWalkPush({ endpoint: 'https://p/x', keys: { p256dh: 'p', auth: 'a' } }, walk.parts, walk.startedAt);
+      // Real keys: the rows are encrypted on the phone before the site is asked.
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const nodeCrypto = require('node:crypto');
+      const phone = nodeCrypto.createECDH('prime256v1');
+      phone.generateKeys();
+      const keys = {
+        p256dh: phone.getPublicKey().toString('base64url'),
+        auth: nodeCrypto.randomBytes(16).toString('base64url'),
+      };
+      await publishWalkPush({ endpoint: 'https://p/x', keys }, walk.parts, walk.startedAt);
       await renderScreen(<WalkRun />);
       expect(screen.getByTestId('walk-push-problem')).toBeTruthy();
       expect(screen.getByText(/no push key/)).toBeTruthy();
