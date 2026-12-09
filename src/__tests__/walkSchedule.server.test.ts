@@ -175,3 +175,27 @@ describe('delivering a row when QStash calls', () => {
     expect(mockSend).not.toHaveBeenCalled();
   });
 });
+
+describe('a QSTASH_URL holding something else', () => {
+  afterEach(() => delete process.env.QSTASH_URL);
+  const secret = 'yJVc2VySUQiOiJzZWNyZXQifQ=';
+
+  it('refuses it by name, without repeating what it holds', async () => {
+    process.env.QSTASH_URL = secret;
+    const res = await post({ id: id('a'), endpoint: 'https://push.example/x', cues: [cue(Date.now() + 60_000)] });
+    expect(res.status).toBe(503);
+    const text = await res.text();
+    expect(text).toContain('QSTASH_URL');
+    expect(text).not.toContain(secret);
+    expect(qstash).not.toHaveBeenCalled();
+  });
+
+  it('never echoes the address when QStash cannot be reached', async () => {
+    process.env.QSTASH_URL = 'https://qstash-us-east-1.upstash.io';
+    qstash.mockRejectedValue(new TypeError('Failed to parse URL from https://qstash-us-east-1.upstash.io/v2/...'));
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const res = await post({ id: id('a'), endpoint: 'https://push.example/x', cues: [cue(Date.now() + 60_000)] });
+    expect(res.status).toBe(502);
+    expect(await res.text()).toBe('Could not reach QStash at QSTASH_URL');
+  });
+});

@@ -30,18 +30,24 @@ function validCue(cue, now) {
  */
 async function publish(id, cue) {
   const base = process.env.QSTASH_URL || 'https://qstash.upstash.io';
-  const res = await fetch(`${base}/v2/publish/${siteUrl()}/.netlify/functions/walk-deliver`, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${process.env.QSTASH_TOKEN}`,
-      'content-type': 'application/json',
-      // Seconds, rounded up: a row may be up to a second late, never early.
-      'upstash-not-before': String(Math.ceil(cue.at / 1000)),
-      // Each attempt counts against the free plan's daily messages; one retry is plenty.
-      'upstash-retries': '1',
-    },
-    body: JSON.stringify({ id, tag: cue.tag }),
-  });
+  let res;
+  try {
+    res = await fetch(`${base}/v2/publish/${siteUrl()}/.netlify/functions/walk-deliver`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${process.env.QSTASH_TOKEN}`,
+        'content-type': 'application/json',
+        // Seconds, rounded up: a row may be up to a second late, never early.
+        'upstash-not-before': String(Math.ceil(cue.at / 1000)),
+        // Each attempt counts against the free plan's daily messages; one retry is plenty.
+        'upstash-retries': '1',
+      },
+      body: JSON.stringify({ id, tag: cue.tag }),
+    });
+  } catch {
+    // Never the error's own text: fetch puts the URL in it, and a misfiled secret would ride out.
+    throw new Error('Could not reach QStash at QSTASH_URL');
+  }
   if (!res.ok) throw new Error(`QStash answered ${res.status}: ${(await res.text().catch(() => '')).slice(0, 300)}`);
 }
 
@@ -80,6 +86,10 @@ export default async (req) => {
     !process.env.QSTASH_TOKEN && 'QSTASH_TOKEN',
     !siteUrl() && 'URL',
   ].filter(Boolean);
+  // Checked by shape only, and never echoed: a token pasted here by mistake must not leak.
+  if (process.env.QSTASH_URL && !/^https:\/\/[a-z0-9.-]+\/?$/.test(process.env.QSTASH_URL)) {
+    missing.push('QSTASH_URL (not an https://…upstash.io address)');
+  }
   if (missing.length > 0) {
     return new Response(`Missing in Netlify: ${missing.join(', ')}`, { status: 503 });
   }

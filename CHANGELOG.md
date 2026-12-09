@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.35] - 2026-12-09
+
+Storage schema **v8**, unchanged.
+
+### Security
+
+- **The walk scheduler no longer repeats a setting's value in its reply.** 1.10.33 passed fetch's own error text through, and fetch puts the URL it was given in that text. A secret pasted into `QSTASH_URL` by mistake was therefore readable by anyone calling the public endpoint. The reply now says only that QStash could not be reached, and a `QSTASH_URL` that isn't an https address is refused by name, never by value.
+
 ## [1.10.34] - 2026-12-08
 
 Storage schema **v8**, unchanged: finished walks were already kept in `walkLog`.
