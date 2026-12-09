@@ -124,6 +124,11 @@ export type Settings = {
    * muscle glyphs, which need no network and carry no third-party rights.
    */
   showExercisePhotos: boolean;
+  /**
+   * The version of the last "what's new" popup the user dismissed, or null. Never shown again
+   * once dismissed. See src/ui/WhatsNew.tsx.
+   */
+  seenNotice: string | null;
 };
 
 export type TrainingGoal = 'strength' | 'hypertrophy' | 'general';

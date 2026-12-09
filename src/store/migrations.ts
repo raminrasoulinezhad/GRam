@@ -49,6 +49,8 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultSetCount: 3,
   bodyGender: 'male',
   showExercisePhotos: true,
+  // No migration step, for the same reason as themeId: coerce spreads these defaults under it.
+  seenNotice: null,
 };
 
 export const DEFAULT_PROFILE: Profile = {
@@ -460,7 +462,8 @@ function coerceSettings(stored: Record<string, unknown>): Settings {
     typeof merged.themeId === 'string' && merged.themeId in THEMES
       ? (merged.themeId as Settings['themeId'])
       : DEFAULT_THEME;
-  return { ...merged, themeId };
+  const seenNotice = typeof merged.seenNotice === 'string' ? merged.seenNotice : null;
+  return { ...merged, themeId, seenNotice };
 }
 
 export function coerce(state: Record<string, unknown>): PersistedState {

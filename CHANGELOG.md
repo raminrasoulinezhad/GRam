@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.24] - 2026-12-08
+
+Storage schema **v7**, unchanged. Settings gain `seenNotice`, filled in by the existing defaults, so no migration step.
+
+### Added
+
+- **One-time "what's new" popups.** A release worth announcing can carry a short note. It pops up once after the update and goes away for good when you press **Got it**. A fresh install never sees notes about features it already had. The first note announces the workout clock.
+
 ## [1.10.23] - 2026-12-08
 
 Storage schema **v7**, unchanged.

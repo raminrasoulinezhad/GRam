@@ -12,6 +12,7 @@ import { Splash } from '@/ui/Splash';
 import { useAutoBackup } from '@/ui/useAutoBackup';
 import { useSessionRecovery } from '@/ui/useSessionRecovery';
 import { useVersionLog } from '@/ui/useVersionLog';
+import { WhatsNew } from '@/ui/WhatsNew';
 import { useViewportHeight } from '@/ui/useViewportHeight';
 import { useThemeSync } from '@/ui/useThemeSync';
 import { theme } from '@/ui/theme';
@@ -64,6 +65,7 @@ export default function RootLayout() {
             <Stack.Screen name="replan/[id]" options={{ title: 'Review plan' }} />
             </Stack>
               <MilestoneCelebration />
+              <WhatsNew />
             </ExerciseSheetProvider>
           </ConfirmProvider>
         </Splash>
