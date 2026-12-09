@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import Constants from 'expo-constants';
-import { finishDropboxConnect, uploadToDropbox } from '@/lib/dropbox';
-import { buildBackup, serialiseBackup, summarise } from '@/store/backup';
-import { useStore } from '@/store/useStore';
+import { finishDropboxConnect } from '@/lib/dropbox';
 import { Button, Dim, Screen } from '@/ui/components';
+import { saveToDropbox } from '@/ui/useDropboxBackup';
 
 /** Where Dropbox sends the user back after sign-in. Finishes the connection, saves once, leaves. */
 export default function DropboxReturnScreen() {
@@ -20,11 +18,7 @@ export default function DropboxReturnScreen() {
         setFailed(true);
         return;
       }
-      const { exportState, recordExport } = useStore.getState();
-      const state = exportState();
-      const now = Date.now();
-      const text = serialiseBackup(buildBackup(state, Constants.expoConfig?.version ?? '0.0.0', now));
-      if ((await uploadToDropbox(text)) === 'ok') recordExport(now, summarise(state).loggedSets);
+      await saveToDropbox();
       router.replace('/profile');
     })();
   }, [code, error]);

@@ -14,6 +14,7 @@ export const DROPBOX_APP_KEY = 'm6xppoogt4q9phg';
 const TOKEN_KEY = 'gram-dropbox';
 const VERIFIER_KEY = 'gram-dropbox-verifier';
 const BACKUP_PATH = '/gram-backup.json';
+const LAST_OK_KEY = 'gram-dropbox-last-ok';
 
 export type UploadResult = 'ok' | 'revoked' | 'error';
 
@@ -22,6 +23,40 @@ const listeners = new Set<() => void>();
 
 function notify() {
   listeners.forEach((l) => l());
+}
+
+/** What the card shows: when a save last reached Dropbox, and whether the latest one failed. */
+export type DropboxStatus = { lastOk: number | null; failed: boolean };
+
+function readLastOk(): number | null {
+  try {
+    const v = Number(localStorage.getItem(LAST_OK_KEY));
+    return v > 0 ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+// One object, replaced on change, so useSyncExternalStore sees a stable snapshot.
+let status: DropboxStatus | null = null;
+
+export function getDropboxStatus(): DropboxStatus {
+  return (status ??= { lastOk: readLastOk(), failed: false });
+}
+
+function setStatus(result: UploadResult) {
+  if (result === 'ok') {
+    const now = Date.now();
+    try {
+      localStorage.setItem(LAST_OK_KEY, String(now));
+    } catch {
+      // The time only feeds the status line; the upload itself succeeded.
+    }
+    status = { lastOk: now, failed: false };
+  } else {
+    status = { lastOk: getDropboxStatus().lastOk, failed: result === 'error' };
+  }
+  notify();
 }
 
 export function subscribeDropbox(listener: () => void): () => void {
@@ -112,6 +147,8 @@ export function disconnectDropbox(): void {
   const token = cached?.token;
   cached = null;
   localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(LAST_OK_KEY);
+  status = null;
   notify();
   // Best effort: the token is already forgotten here, this also kills it at Dropbox's end.
   if (token) {
@@ -144,7 +181,13 @@ async function accessToken(): Promise<string | null | 'error'> {
 }
 
 /** Overwrites the one backup file in the app folder. 'revoked' also disconnects. */
-export async function uploadToDropbox(text: string, retried = false): Promise<UploadResult> {
+export async function uploadToDropbox(text: string): Promise<UploadResult> {
+  const result = await upload(text, false);
+  setStatus(result);
+  return result;
+}
+
+async function upload(text: string, retried: boolean): Promise<UploadResult> {
   const token = await accessToken();
   if (token === 'error') return 'error';
   if (token === null) {
@@ -164,7 +207,7 @@ export async function uploadToDropbox(text: string, retried = false): Promise<Up
     // A 401 can be a token that expired early; the refresh in the retry decides if it is revoked.
     if (res.status === 401) {
       cached = null;
-      return retried ? 'error' : uploadToDropbox(text, true);
+      return retried ? 'error' : upload(text, true);
     }
     return res.ok ? 'ok' : 'error';
   } catch {

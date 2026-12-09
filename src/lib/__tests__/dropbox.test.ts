@@ -3,6 +3,7 @@ import {
   isDropboxConnected,
   uploadToDropbox,
   disconnectDropbox,
+  getDropboxStatus,
 } from '@/lib/dropbox';
 
 const mem = new Map<string, string>();
@@ -76,4 +77,20 @@ test('blocked storage reads as not connected instead of crashing the app', () =>
   });
   expect(isDropboxConnected()).toBe(false);
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: saved });
+});
+
+test('status goes green on a save, red on a failure, and keeps the last good time', async () => {
+  mem.set('gram-dropbox', 'r');
+  expect(getDropboxStatus()).toEqual({ lastOk: null, failed: false });
+  fetchMock
+    .mockReturnValueOnce(reply(200, { access_token: 'a', expires_in: 14400 }))
+    .mockReturnValueOnce(reply(200));
+  await uploadToDropbox('{}');
+  const ok = getDropboxStatus();
+  expect(ok.failed).toBe(false);
+  expect(ok.lastOk).toEqual(expect.any(Number));
+
+  fetchMock.mockReturnValueOnce(reply(500));
+  await uploadToDropbox('{}');
+  expect(getDropboxStatus()).toEqual({ lastOk: ok.lastOk, failed: true });
 });
