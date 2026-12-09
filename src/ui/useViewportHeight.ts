@@ -45,6 +45,34 @@ export function isKeyboardCovering(layoutHeight: number, visualHeight: number): 
  * edited disappears while the editing works fine. Nothing about a React Native ScrollView knows
  * this happened, so it is done to the DOM node directly.
  */
+/**
+ * The height an installed app should paint, or null to leave it to CSS.
+ *
+ * On iOS a Home Screen app's 100dvh and innerHeight can come up short of the glass by the
+ * status bar or the home-indicator strip (WebKit 254868, and new iOS 26 regressions), which
+ * shows as a band under the tab bar or above the header. The screen's own size is right on every
+ * model, so an installed app uses that. Only for a shortfall no bigger than those two strips
+ * together: anything more is split view or a resized window, where innerHeight is the truth.
+ */
+export function installedHeight(
+  standalone: boolean,
+  inner: { width: number; height: number },
+  screen: { width: number; height: number },
+): number | null {
+  if (!standalone) return null;
+  const portrait = inner.height >= inner.width;
+  const full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  const short = full - inner.height;
+  return short > 0 && short < KEYBOARD_MIN_PX ? full : null;
+}
+
+function isStandalone(): boolean {
+  return (
+    (navigator as { standalone?: boolean }).standalone === true ||
+    window.matchMedia?.('(display-mode: standalone)').matches === true
+  );
+}
+
 function keepFocusVisible(): void {
   const el = document.activeElement as HTMLElement | null;
   if (!el || typeof el.scrollIntoView !== 'function') return;
@@ -60,6 +88,13 @@ export function useViewportHeight(): void {
     if (!vv) return;
 
     const apply = () => {
+      const full = installedHeight(
+        isStandalone(),
+        { width: window.innerWidth, height: window.innerHeight },
+        window.screen,
+      );
+      if (full) document.documentElement.style.setProperty('--fullh', `${full}px`);
+      else document.documentElement.style.removeProperty('--fullh');
       if (isKeyboardCovering(window.innerHeight, vv.height)) {
         document.documentElement.style.setProperty('--vvh', `${vv.height}px`);
         // The resize lands *after* the keyboard has finished opening, which is the only moment
@@ -90,6 +125,7 @@ export function useViewportHeight(): void {
       vv.removeEventListener('resize', apply);
       document.removeEventListener('focusin', onFocusIn);
       document.documentElement.style.removeProperty('--vvh');
+      document.documentElement.style.removeProperty('--fullh');
     };
   }, []);
 }

@@ -60,10 +60,13 @@
          * covering part of the screen. The rest of the time it is unset and the 100dvh below
          * applies, so the app paints the full screen - under the status bar and the home
          * indicator - which is what viewport-fit=cover and black-translucent are for.
+         *
+         * --fullh is the same hook's correction for an installed iPhone app, whose 100dvh can
+         * stop short of the glass; it is the screen's own height. See installedHeight().
          */
         height: 100vh;
         height: 100dvh;
-        height: var(--vvh, 100dvh);
+        height: var(--vvh, var(--fullh, 100dvh));
         overflow: hidden;
         /* Stop iOS bouncing the whole page and offering to select UI text as if it were content. */
         overscroll-behavior: none;

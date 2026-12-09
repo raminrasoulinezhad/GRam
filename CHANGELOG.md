@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.32] - 2026-12-08
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **The installed iPhone app fills the screen.** On some iOS versions a Home Screen app's full-height CSS stops short of the glass, leaving a band under the tab bar or above the header. An installed app now takes its height from the screen itself, which is right on every model.
+
 ## [1.10.31] - 2026-12-08
 
 Storage schema **v8**, unchanged.
