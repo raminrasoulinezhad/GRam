@@ -6,8 +6,6 @@ import {
   renderScreen,
   typeConfirmation,
 } from '@/test-utils';
-import { EXERCISES } from '@/catalog';
-import { SCHEMA_VERSION } from '@/store/migrations';
 import { useStore } from '@/store/useStore';
 
 jest.mock('expo-router', () => ({
@@ -130,11 +128,11 @@ describe('units', () => {
 });
 
 describe('About', () => {
-  it('says which build this is and what it holds', async () => {
+  it('says which build this is, and nothing else', async () => {
     await renderScreen(<ProfileScreen />);
-    expect(screen.getByTestId('about')).toBeTruthy();
-    expect(screen.getByText(`v${SCHEMA_VERSION}`)).toBeTruthy();
-    expect(screen.getByText(String(EXERCISES.length))).toBeTruthy();
+    expect(screen.getByTestId('about-version')).toBeTruthy();
+    expect(screen.queryByText('Data format')).toBeNull();
+    expect(screen.queryByText('Exercises')).toBeNull();
   });
 
   it('no longer lists every version this device has run', async () => {

@@ -1,5 +1,4 @@
-import { Linking } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import { APP_URL } from '@/lib/appLink';
 import { QR_MODULES } from '@/lib/qrMatrix';
 import { ShareCard } from '@/ui/ShareCard';
@@ -46,26 +45,9 @@ describe('the share card', () => {
     expect(json).toContain(String(BLACK));
   });
 
-  it('shows the address as text as well, for anyone who cannot scan', async () => {
+  it('is the About card: the version and the code, no address written out', async () => {
     await render(<ShareCard />);
-    expect(screen.getByText(APP_URL.replace('https://', ''))).toBeTruthy();
-  });
-
-  it('opens the app when the address is tapped', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    await render(<ShareCard />);
-    await fireEvent.press(screen.getByText(APP_URL.replace('https://', '')));
-    expect(open).toHaveBeenCalledWith(APP_URL);
-    open.mockRestore();
-  });
-
-  it('survives a link that will not open', async () => {
-    // Nothing to handle a rejection on a phone with no browser registered, and an unhandled
-    // one takes the screen down with it.
-    const open = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no handler'));
-    await render(<ShareCard />);
-    await fireEvent.press(screen.getByText(APP_URL.replace('https://', '')));
-    expect(open).toHaveBeenCalled();
-    open.mockRestore();
+    expect(screen.getByTestId('about-version')).toBeTruthy();
+    expect(screen.queryByText(APP_URL.replace('https://', ''))).toBeNull();
   });
 });

@@ -62,19 +62,15 @@ export function ThemeCard() {
 
   return (
     <Card testID="theme-card">
+      {/* Heading, field and holiday switch share one line: it is a setting touched twice ever. */}
+      <View style={s.line}>
       <H2>Look</H2>
-      <Dim style={s.hint}>
-        {themeAppliesImmediately
-          ? 'The app reloads to change colour. Nothing is lost.'
-          : 'Saved with your settings. It applies the next time the app starts.'}
-      </Dim>
-
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Look: ${current.name}. ${current.blurb}`}
         testID="theme-field"
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [s.field, pressed && { opacity: 0.7 }]}
+        style={({ pressed }) => [s.field, { flex: 1 }, pressed && { opacity: 0.7 }]}
       >
         <View style={[s.swatch, { backgroundColor: current.colors.bg, borderColor: current.colors.border }]}>
           <View style={[s.dot, { backgroundColor: current.colors.accent }]} />
@@ -84,21 +80,24 @@ export function ThemeCard() {
         </Text>
         <Ionicons name="chevron-down" size={16} color={theme.color.textFaint} />
       </Pressable>
+      </View>
 
       {themeAppliesImmediately ? (
         <>
-          <Text style={s.label}>HOLIDAY THEMES</Text>
-          <View style={s.chips}>
+          <View style={[s.line, { marginTop: theme.space(3) }]}>
+            <Text style={[s.label, { flex: 1 }]}>HOLIDAY COLOURS</Text>
             <Chip label="On" active={holidays} onPress={() => setHolidays(true)} testID="holiday-themes-on" />
             <Chip label="Off" active={!holidays} onPress={() => setHolidays(false)} testID="holiday-themes-off" />
           </View>
-          <Dim style={s.hint} testID="holiday-themes-hint">
-            {theme.holiday
-              ? `Today is ${theme.holiday.name}, so the app wears its colours. Your own look comes back the day after.`
-              : "On Canadian holidays the app wears that day's colours, then goes back to your own look."}
-          </Dim>
+          {theme.holiday ? (
+            <Dim style={s.hint} testID="holiday-themes-hint">
+              Today: {theme.holiday.name}.
+            </Dim>
+          ) : null}
         </>
-      ) : null}
+      ) : (
+        <Dim style={s.hint}>Applies the next time the app starts.</Dim>
+      )}
 
       {open ? (
         <Sheet title="Look" onClose={() => setOpen(false)} testID="theme-sheet">
@@ -164,15 +163,13 @@ function ThemeRow({
 
 const s = StyleSheet.create({
   hint: { marginTop: theme.space(1), marginBottom: theme.space(2), lineHeight: 19 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: theme.space(2) },
   label: {
-    marginTop: theme.space(4),
-    marginBottom: theme.space(2),
     color: theme.color.textFaint,
     fontSize: theme.font.tiny,
     fontWeight: '800',
     letterSpacing: 1,
   },
-  chips: { flexDirection: 'row', gap: theme.space(2) },
   field: {
     flexDirection: 'row',
     alignItems: 'center',

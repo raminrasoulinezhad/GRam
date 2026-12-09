@@ -1,7 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Constants from 'expo-constants';
-import { EXERCISES } from '@/catalog';
 import { ageFrom, bmi } from '@/lib/device';
 import {
   formatDuration,
@@ -9,7 +7,6 @@ import {
   titleCase,
   toDisplayWeight,
 } from '@/lib/format';
-import { SCHEMA_VERSION } from '@/store/migrations';
 import { completedSessions, selectSessions, useStore } from '@/store/useStore';
 import { countLoggedSets } from '@/analytics/volume';
 import { range } from '@/lib/wheel';
@@ -46,7 +43,6 @@ const WEIGHTS_LB = range(66, 550, 1);
 
 export default function ProfileScreen() {
   const profile = useStore((s) => s.profile);
-  const appVersion = Constants.expoConfig?.version ?? 'unknown';
   const settings = useStore((s) => s.settings);
   const allSessions = useStore(selectSessions);
   const walks = useStore((s) => s.walkLog);
@@ -183,23 +179,22 @@ export default function ProfileScreen() {
               />
             ))}
           </View>
-          <Dim style={s.hint}>
-            Which figure the Body tab draws. Exercise pages use both, so the catalog is not all
-            one or the other.
-          </Dim>
-          <Text style={[s.label, s.spaced]}>DATE OF BIRTH</Text>
-          <DateField
-            testID="profile-birthdate"
-            value={profile.birthDate}
-            onChange={(birthDate) => updateProfile({ birthDate })}
-          />
           {/*
             * A field that opens a wheel, rather than a wheel on the page. These are two numbers
             * a person changes maybe twice a year: a keyboard covering half the screen was the
             * wrong trade, a stepper needed forty taps to go from 80 kg to 100, and two wheels
-            * sitting open made the card mostly wheel.
+            * sitting open made the card mostly wheel. Birth date joins them on one row.
             */}
           <View style={s.measureRow}>
+            <View style={{ flex: 1.3 }}>
+              <Text style={s.label}>BORN</Text>
+              <DateField
+                compact
+                testID="profile-birthdate"
+                value={profile.birthDate}
+                onChange={(birthDate) => updateProfile({ birthDate })}
+              />
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={s.label}>HEIGHT</Text>
               <WheelField
@@ -324,26 +319,7 @@ export default function ProfileScreen() {
           * someone is about to quote in a bug report is right underneath it.
           */}
         <FeedbackCard />
-        {/*
-          * About: which build this is, and what it holds.
-          *
-          * It used to also list every version this device had run, and the phone's OS string.
-          * Both were written for one bad week during the app-icon problem, when nobody could
-          * establish which build anyone was on. That question is answered by the single Version
-          * line above; the log was a growing list nobody read afterwards, and the OS string was
-          * a fact the user already knew about their own phone.
-          */}
-        <Card testID="about">
-          <H2>About</H2>
-          <Row label="Version" value={appVersion} />
-          <Row label="Data format" value={`v${SCHEMA_VERSION}`} />
-          <Row label="Exercises" value={String(EXERCISES.length)} />
-        </Card>
-        {/*
-          * Last, under About, because it is the one thing here aimed at somebody who is not
-          * holding the phone. Nothing above it needs to be read first, and a QR code high on
-          * the page would be a permanent 180px of screen between you and your own settings.
-          */}
+        {/* About: the version and the QR code, last because neither is a setting. */}
         <ShareCard />
 
         <Button label="Erase all data" variant="danger" testID="erase" onPress={() => void handleReset()} />
@@ -356,16 +332,6 @@ function Stat({ value, label }: { value: string; label: string }) {
     <View>
       <Text style={s.statValue}>{value}</Text>
       <Text style={s.statLabel}>{label}</Text>
-    </View>
-  );
-}
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={s.infoRow}>
-      <Text style={s.infoLabel}>{label}</Text>
-      <Text style={s.infoValue} numberOfLines={1}>
-        {value}
-      </Text>
     </View>
   );
 }
@@ -402,18 +368,8 @@ const s = StyleSheet.create({
   // Presets and stepper share a line; a little more gap so the field is not crowded by chips.
   restRow: { gap: theme.space(2) },
   wrap: { flexWrap: 'wrap', marginTop: theme.space(2) },
-  measureRow: { flexDirection: 'row', gap: theme.space(4), marginTop: theme.space(3) },
+  measureRow: { flexDirection: 'row', gap: theme.space(2), marginTop: theme.space(3) },
   statRow: { flexDirection: 'row', gap: theme.space(5), marginTop: theme.space(3) },
   statValue: { color: theme.color.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
   statLabel: { color: theme.color.textFaint, fontSize: theme.font.tiny, fontWeight: '600' },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: theme.space(3),
-    paddingVertical: theme.space(1.5),
-    borderBottomWidth: 1,
-    borderBottomColor: theme.color.border,
-  },
-  infoLabel: { color: theme.color.textDim, fontSize: theme.font.small },
-  infoValue: { color: theme.color.text, fontSize: theme.font.small, fontWeight: '600', flexShrink: 1 },
 });

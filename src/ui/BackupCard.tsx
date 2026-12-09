@@ -38,7 +38,7 @@ import { formatDate } from '@/lib/format';
 import { canPickFile, copyText, exportText, pickTextFile } from '@/lib/transfer';
 import { Body, Button, Card, Dim, H2 } from './components';
 import { useConfirm } from './confirm';
-import { DropboxBackup } from './DropboxBackup';
+import { Bullets, DropboxBackup } from './DropboxBackup';
 import { theme } from './theme';
 
 /**
@@ -305,8 +305,7 @@ export function BackupCard() {
       <Card testID="backup-card">
         <H2>Backup and transfer</H2>
         <Dim style={{ marginTop: theme.space(1) }}>
-          Your training lives on this device only. A backup is one file, {BACKUP_FILENAME},
-          holding every plan, workout and setting. Export goes back to wherever you put it last.
+          Your data lives only on this device. A backup is one file: {BACKUP_FILENAME}.
         </Dim>
 
         {reminder !== null ? (
@@ -380,14 +379,14 @@ export function BackupCard() {
           {!autoSupported ? (
             <>
               <Text style={s.moveTitle}>Where exports go</Text>
-              <Dim testID="auto-export-unsupported">
-                Every export is the same file, {BACKUP_FILENAME}. Save it to the same folder each
-                time and it replaces the previous one instead of piling up beside it.
-                {'\n\n'}
-                It cannot write itself: Safari gives no web app standing permission to a file on
-                your device, so each save needs your tap - unless you connect Dropbox below. GRam
-                will tell you above when there is enough new training to be worth one.
-              </Dim>
+              <View testID="auto-export-unsupported">
+                <Bullets
+                  items={[
+                    'Save to the same folder each time; it replaces the old copy.',
+                    'Safari cannot save on its own. Use Dropbox below for that.',
+                  ]}
+                />
+              </View>
             </>
           ) : backupRecord.autoExport ? (
             <>
@@ -395,10 +394,7 @@ export function BackupCard() {
                 <Ionicons name="sync-circle" size={18} color={theme.color.accent} />
                 <View style={{ flex: 1 }}>
                   <Text style={s.autoTitle}>Auto-export is on</Text>
-                  <Dim>
-                    {target ?? 'your chosen file'} is rewritten a couple of seconds after anything
-                    changes.
-                  </Dim>
+                  <Dim>{target ?? 'Your folder'} updates after every change.</Dim>
                 </View>
               </View>
               <View style={s.actions}>
@@ -419,11 +415,13 @@ export function BackupCard() {
           ) : (
             <>
               <Text style={s.moveTitle}>Hands-free backups</Text>
-              <Dim style={{ marginBottom: theme.space(2) }}>
-                Export already remembers where it saved and goes back there. Turn this on and it
-                stops needing the tap: the file is rewritten a couple of seconds after anything
-                changes. Put it in a synced folder and the backup leaves this device too.
-              </Dim>
+              <Bullets
+                items={[
+                  'Pick a folder once.',
+                  'It updates after every change.',
+                  'A synced folder keeps a copy off this device.',
+                ]}
+              />
               <Button
                 label="Choose a file and turn on"
                 testID="auto-export-on"
@@ -441,16 +439,11 @@ export function BackupCard() {
          * do for itself - iOS has no API to remove or add its own home-screen icon.
          */}
         <View style={s.move} testID="backup-move-guide">
-          <Text style={s.moveTitle}>Moving to a new install, or changing the icon?</Text>
-          <Body style={s.step}>1. Export a backup and save it to Files.</Body>
-          <Body style={s.step}>
-            2. Remove the app from your home screen, then add it again from Safari.
-          </Body>
+          <Text style={s.moveTitle}>New install or new icon?</Text>
+          <Body style={s.step}>1. Export and save to Files.</Body>
+          <Body style={s.step}>2. Remove the app, add it again from Safari.</Body>
           <Body style={s.step}>3. Open it and tap Import.</Body>
-          <Dim style={{ marginTop: theme.space(2) }}>
-            Only needed when the install itself is being replaced. Normal updates arrive on their
-            own and never touch your data.
-          </Dim>
+          <Dim style={{ marginTop: theme.space(2) }}>Normal updates never touch your data.</Dim>
         </View>
       </Card>
 

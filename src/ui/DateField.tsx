@@ -29,11 +29,14 @@ export function DateField({
   value,
   onChange,
   testID,
+  compact = false,
 }: {
   /** Stored `yyyy-mm-dd`, or null. */
   value: string | null;
   onChange: (next: string | null) => void;
   testID?: string;
+  /** Drops the calendar icon, so the field fits a third of a row beside height and weight. */
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const parts = parseISODate(value);
@@ -47,8 +50,11 @@ export function DateField({
         testID={testID}
         style={({ pressed }) => [s.field, pressed && { opacity: 0.7 }]}
       >
-        <Ionicons name="calendar-outline" size={17} color={theme.color.textDim} />
-        <Text style={[s.fieldText, parts === null && { color: theme.color.textFaint }]}>
+        {compact ? null : <Ionicons name="calendar-outline" size={17} color={theme.color.textDim} />}
+        <Text
+          style={[s.fieldText, parts === null && { color: theme.color.textFaint }]}
+          numberOfLines={1}
+        >
           {formatBirthDate(value)}
         </Text>
         <Ionicons name="chevron-down" size={16} color={theme.color.textFaint} />

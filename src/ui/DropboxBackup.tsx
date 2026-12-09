@@ -18,11 +18,13 @@ export function DropboxBackup() {
   return (
     <View style={s.box} testID="dropbox-backup">
       <Text style={s.title}>{connected ? 'Dropbox backup is on' : 'Back up to Dropbox'}</Text>
-      <Dim style={{ marginBottom: theme.space(2) }}>
-        {connected
-          ? `${BACKUP_FILENAME} in your Dropbox (Apps folder) is updated a couple of seconds after anything changes, whenever GRam is open.`
-          : 'Sign in to your own Dropbox once, and every change is saved there on its own. GRam only sees its own folder in your Dropbox.'}
-      </Dim>
+      <Bullets
+        items={
+          connected
+            ? [`Saves ${BACKUP_FILENAME} to Dropbox › Apps after every change.`, 'Only while GRam is open.']
+            : ['Sign in to your own Dropbox once.', 'Every change is then saved there.', 'GRam only sees its own folder.']
+        }
+      />
       {connected ? (
         <>
           <StatusLine saving={saving} lastOk={status.lastOk} failed={status.failed} />
@@ -52,6 +54,17 @@ export function DropboxBackup() {
           onPress={() => void startDropboxConnect()}
         />
       )}
+    </View>
+  );
+}
+
+/** Short lines with a dot in front: the backup card's way of not writing paragraphs. */
+export function Bullets({ items }: { items: string[] }) {
+  return (
+    <View style={{ marginBottom: theme.space(2), gap: 2 }}>
+      {items.map((t) => (
+        <Dim key={t}>• {t}</Dim>
+      ))}
     </View>
   );
 }

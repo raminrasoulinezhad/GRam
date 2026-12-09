@@ -1,4 +1,5 @@
-import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { APP_URL } from '@/lib/appLink';
 import { QR_MODULES } from '@/lib/qrMatrix';
@@ -6,7 +7,7 @@ import { Card, Dim, H2 } from './components';
 import { theme } from './theme';
 
 /**
- * The share card: point a camera at it and the other phone lands on the app.
+ * About: the version, and a QR code another phone can scan to open the app.
  *
  * This is how GRam spreads, because there is no store listing to search for and never will be
  * (see docs/DISTRIBUTION.md). Reading a URL out loud across a gym floor does not work; holding
@@ -30,22 +31,14 @@ const MODULE_PX = 5;
 
 export function ShareCard() {
   return (
-    <Card testID="share">
-      <H2>Share GRam</H2>
-      <Dim style={s.hint}>
-        Point a camera at this. It opens the app in a browser, and it can be installed from there.
+    <Card testID="about">
+      <H2>About</H2>
+      <Dim style={s.hint} testID="about-version">
+        Version {Constants.expoConfig?.version ?? 'unknown'}
       </Dim>
       <View style={s.frame}>
         <QrCode />
       </View>
-      <Text
-        style={s.url}
-        selectable
-        accessibilityRole="link"
-        onPress={() => void Linking.openURL(APP_URL).catch(() => undefined)}
-      >
-        {APP_URL.replace('https://', '')}
-      </Text>
     </Card>
   );
 }
@@ -95,15 +88,5 @@ const s = StyleSheet.create({
     padding: theme.space(2),
     borderRadius: theme.radius.md,
     backgroundColor: '#ffffff',
-  },
-  url: {
-    marginTop: theme.space(3),
-    textAlign: 'center',
-    color: theme.color.accent,
-    fontSize: theme.font.small,
-    fontWeight: '700',
-    // A tap target on a line of text is easy to miss; the underline is what says it is one.
-    textDecorationLine: 'underline',
-    ...Platform.select({ web: { cursor: 'pointer' } }),
   },
 });
