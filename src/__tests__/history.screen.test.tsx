@@ -119,3 +119,35 @@ describe('a workout still in progress', () => {
     expect(screen.getByText('Last 7 days')).toBeTruthy();
   });
 });
+
+describe('Weird walking in the log', () => {
+  const walkAt = (id: string, startedAt: number) => ({
+    id,
+    startedAt,
+    endedAt: startedAt + 30 * 60_000,
+    parts: [{ id: 'p1', minutes: 30, incline: 4, speedMph: 3 }],
+  });
+
+  it('sits among the workouts by date, and counts as one', async () => {
+    const id = startWorkout();
+    record(id, 2);
+    store().endSession(id);
+    const workoutAt = store().sessions.find((x) => x.id === id)!.startedAt;
+    useStore.setState({ walkLog: [walkAt('newer', workoutAt + 3_600_000), walkAt('older', workoutAt - 3_600_000)] });
+
+    await renderScreen(<HistoryScreen />);
+
+    const ids = JSON.stringify(screen.toJSON()).match(/walk-log-\w+|Bench Press/g);
+    expect(ids?.[0]).toBe('walk-log-newer');
+    expect(ids?.[ids.length - 1]).toBe('walk-log-older');
+    // One workout and two walks this week: a stat is its number then its label.
+    const text: string[] = [];
+    const walk = (node: unknown): void => {
+      if (typeof node === 'string') text.push(node);
+      else if (Array.isArray(node)) node.forEach(walk);
+      else if (node && typeof node === 'object') walk((node as { children?: unknown }).children);
+    };
+    walk(screen.toJSON());
+    expect(text[text.indexOf('workouts') - 1]).toBe('3');
+  });
+});

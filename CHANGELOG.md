@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.34] - 2026-12-08
+
+Storage schema **v8**, unchanged: finished walks were already kept in `walkLog`.
+
+### Changed
+
+- **Weird walking counts as a workout.** History lists finished walks among the workouts by date instead of below all of them, and they count toward "Last 7 days" and Profile's workout total. They add no sets.
+
 ## [1.10.33] - 2026-12-08
 
 Storage schema **v8**, unchanged.

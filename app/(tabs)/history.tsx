@@ -37,9 +37,21 @@ export default function HistoryScreen() {
     const totals = volumeInWindow(sessions, now, 7);
     const ranked = rankMuscles(totals);
     const sets = ranked.reduce((n, r) => n + r.value, 0);
-    const workouts = sessions.filter((x) => now - x.startedAt < 7 * 86_400_000).length;
+    const recent = (x: { startedAt: number }) => now - x.startedAt < 7 * 86_400_000;
+    // A walk is a workout too; it just has no sets, so it adds to the count and nothing else.
+    const workouts = sessions.filter(recent).length + walks.filter(recent).length;
     return { ranked, sets, workouts };
-  }, [sessions]);
+  }, [sessions, walks]);
+
+  // One list, newest first. Walks used to sit below every workout, out of sight.
+  const timeline = useMemo(
+    () =>
+      [
+        ...sessions.map((session) => ({ at: session.startedAt, session, walk: null })),
+        ...walks.map((walk) => ({ at: walk.startedAt, session: null, walk })),
+      ].sort((a, b) => b.at - a.at),
+    [sessions, walks],
+  );
 
   return (
     <Screen>
@@ -94,7 +106,28 @@ export default function HistoryScreen() {
               </View>
             </Card>
 
-            {sessions.map((session) => {
+            {timeline.map(({ session, walk }) => {
+              if (walk) {
+                return (
+                  <Card key={walk.id} testID={`walk-log-${walk.id}`}>
+                    <Text style={s.name}>Weird walking</Text>
+                    <Dim>
+                      {formatDate(walk.startedAt)} at {formatTime(walk.startedAt)} ·{' '}
+                      {formatDuration(Math.round((walk.endedAt - walk.startedAt) / 1000))}
+                    </Dim>
+                    <Dim style={{ marginTop: theme.space(1) }} numberOfLines={2}>
+                      {walkMinutes(walk.parts)} min ·{' '}
+                      {walk.parts
+                        .map(
+                          (p, i) =>
+                            `${partSpan(walk.parts, i)} ${formatIncline(p.incline)} ${formatSpeed(p.speedMph)}`,
+                        )
+                        .join(' · ')}
+                    </Dim>
+                  </Card>
+                );
+              }
+              if (!session) return null;
               const sets = countLoggedSets(session);
               const tonnage = sessionTonnage(session);
               const durationSec =
@@ -136,25 +169,6 @@ export default function HistoryScreen() {
                 </Pressable>
               );
             })}
-
-            {walks.map((walk) => (
-              <Card key={walk.id} testID={`walk-log-${walk.id}`}>
-                <Text style={s.name}>Weird walking</Text>
-                <Dim>
-                  {formatDate(walk.startedAt)} at {formatTime(walk.startedAt)} ·{' '}
-                  {formatDuration(Math.round((walk.endedAt - walk.startedAt) / 1000))}
-                </Dim>
-                <Dim style={{ marginTop: theme.space(1) }} numberOfLines={2}>
-                  {walkMinutes(walk.parts)} min ·{' '}
-                  {walk.parts
-                    .map(
-                      (p, i) =>
-                        `${partSpan(walk.parts, i)} ${formatIncline(p.incline)} ${formatSpeed(p.speedMph)}`,
-                    )
-                    .join(' · ')}
-                </Dim>
-              </Card>
-            ))}
           </>
         )}
       </ScrollView>

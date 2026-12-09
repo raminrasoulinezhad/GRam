@@ -49,6 +49,7 @@ export default function ProfileScreen() {
   const appVersion = Constants.expoConfig?.version ?? 'unknown';
   const settings = useStore((s) => s.settings);
   const allSessions = useStore(selectSessions);
+  const walks = useStore((s) => s.walkLog);
   const updateProfile = useStore((s) => s.updateProfile);
   const updateSettings = useStore((s) => s.updateSettings);
   const setDefaultRest = useStore((s) => s.setDefaultRest);
@@ -58,12 +59,14 @@ export default function ProfileScreen() {
   const onScroll = useKeepScrollAcrossThemeChange(scroller);
   const stats = useMemo(() => {
     const done = completedSessions(allSessions);
+    // Finished walks count as workouts; they log no sets.
+    const starts = [...done, ...walks].map((x) => x.startedAt);
     return {
-      workouts: done.length,
+      workouts: starts.length,
       sets: done.reduce((n, s) => n + countLoggedSets(s), 0),
-      since: done.length > 0 ? done[done.length - 1].startedAt : null,
+      since: starts.length > 0 ? Math.min(...starts) : null,
     };
-  }, [allSessions]);
+  }, [allSessions, walks]);
   const age = ageFrom(profile.birthDate);
   const index = bmi(profile.heightCm, profile.weightKg);
   /*

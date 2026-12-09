@@ -241,3 +241,13 @@ describe('erasing everything', () => {
     expect(store().activeSessionId).toBeNull();
   });
 });
+
+it('counts a finished walk as a workout', async () => {
+  store().addWalk();
+  store().startWalk();
+  store().finishWalk();
+  await renderScreen(<ProfileScreen />);
+  const text = textInOrder();
+  // A stat is its number then its label.
+  expect(text[text.indexOf('workouts') - 1]).toBe('1');
+});
