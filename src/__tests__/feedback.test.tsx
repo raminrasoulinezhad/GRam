@@ -202,11 +202,4 @@ describe('the card', () => {
     await write('first go, with more detail');
     expect(screen.queryByTestId('feedback-failed')).toBeNull();
   });
-
-  it('says what leaves the phone, before anything is typed', async () => {
-    // This is the only outbound request in an app whose pitch is that nothing leaves the phone,
-    // so the exception is stated where the exception is made.
-    await render(<FeedbackCard />);
-    expect(screen.getByText(/not your name, not a single logged set/)).toBeTruthy();
-  });
 });

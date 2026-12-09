@@ -78,15 +78,6 @@ export function FeedbackCard() {
       ) : null}
 
       <View style={s.actions}>
-        {/*
-          * Said before they type, not in a policy page. This is a network request out of an app
-          * whose entire pitch is that nothing leaves the phone, so the exception has to be
-          * stated where the exception is made.
-          */}
-        <Dim style={s.privacy}>
-          Sends your message and the app version ({version}). Nothing else: not your name, not a
-          single logged set.
-        </Dim>
         <Button
           label={state === 'sending' ? 'Sending…' : 'Send'}
           onPress={() => void handleSend()}
@@ -119,7 +110,6 @@ const s = StyleSheet.create({
     gap: theme.space(3),
     marginTop: theme.space(3),
   },
-  privacy: { flex: 1, lineHeight: 18 },
   failed: { marginTop: theme.space(2), color: theme.color.warn, lineHeight: 19 },
   sent: {
     flexDirection: 'row',

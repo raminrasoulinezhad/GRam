@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.36] - 2026-12-09
+
+Storage schema **v8**, unchanged.
+
+### Removed
+
+- **The privacy note under "Tell me something"** ("Sends your message and the app version…"), as asked. What the form sends is unchanged: the message and the app version.
+
 ## [1.10.35] - 2026-12-09
 
 Storage schema **v8**, unchanged.
