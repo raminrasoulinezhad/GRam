@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -12,7 +12,7 @@ import {
   type SetKind,
 } from '@/catalog';
 import { countLoggedSets } from '@/analytics/volume';
-import { formatDuration, relativeTime } from '@/lib/format';
+import { formatClock, formatDuration } from '@/lib/format';
 import { orderEntries } from '@/lib/sessionOrder';
 import type { SessionEntry, SessionSet, SetValues } from '@/store/types';
 import { useStore } from '@/store/useStore';
@@ -422,8 +422,8 @@ export default function SessionScreen() {
             {logged}
             <Text style={s.summarySmall}> / {totalSets} sets</Text>
           </Text>
-          <Dim>Started {relativeTime(session.startedAt)}</Dim>
         </View>
+        <ElapsedClock startedAt={session.startedAt} endedAt={session.endedAt} />
       </View>
 
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
@@ -471,7 +471,32 @@ export default function SessionScreen() {
   );
 }
 
+/**
+ * Time since the workout began, ticking every second. Its own component so the tick re-renders
+ * this one Text, not the whole workout.
+ */
+function ElapsedClock({ startedAt, endedAt }: { startedAt: number; endedAt: number | null }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (endedAt !== null) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [endedAt]);
+  return (
+    <Text style={s.clock} testID="session-clock" accessibilityLabel="Workout time">
+      {formatClock((endedAt ?? now) - startedAt)}
+    </Text>
+  );
+}
+
 const s = StyleSheet.create({
+  clock: {
+    color: theme.color.accent,
+    fontSize: 30,
+    fontWeight: '800',
+    letterSpacing: -1,
+    fontVariant: ['tabular-nums'],
+  },
   summary: {
     flexDirection: 'row',
     alignItems: 'center',

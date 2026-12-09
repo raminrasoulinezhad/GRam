@@ -1,4 +1,5 @@
 import {
+  formatClock,
   formatDuration,
   formatSet,
   formatSets,
@@ -106,6 +107,19 @@ describe('relativeTime', () => {
 
   it('does not go negative for a future timestamp', () => {
     expect(relativeTime(now + 60_000, now)).toBe('just now');
+  });
+});
+
+describe('formatClock', () => {
+  it.each([
+    [0, '00:00'],
+    [999, '00:00'],
+    [65_000, '01:05'],
+    [59 * 60_000 + 59_000, '59:59'],
+    [3600_000 + 4 * 60_000 + 7_000, '1:04:07'],
+    [-5_000, '00:00'],
+  ])('formats %sms', (ms, expected) => {
+    expect(formatClock(ms)).toBe(expected);
   });
 });
 

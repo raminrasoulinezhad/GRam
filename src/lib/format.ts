@@ -124,6 +124,14 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
+/** A running clock: "04:07", and "1:04:07" once it passes an hour. Never negative. */
+export function formatClock(ms: number): string {
+  const total = Math.floor(Math.max(0, ms) / 1000);
+  const h = Math.floor(total / 3600);
+  const mmss = `${pad2(Math.floor((total % 3600) / 60))}:${pad2(total % 60)}`;
+  return h > 0 ? `${h}:${mmss}` : mmss;
+}
+
 /** "just now" / "3h ago" / "2d ago". */
 export function relativeTime(ts: number, now = Date.now()): string {
   const diff = Math.max(0, now - ts);

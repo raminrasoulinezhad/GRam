@@ -213,6 +213,22 @@ describe('active workout screen', () => {
     expect(store().sessions[0].entries[0].sets[0].timeSec).toBe(75);
   });
 
+  it('shows the workout time as a ticking mm:ss clock', async () => {
+    jest.useFakeTimers();
+    try {
+      startWorkout();
+      await renderScreen(<SessionScreen />);
+      expect(screen.getByTestId('session-clock')).toHaveTextContent('00:00');
+
+      await act(async () => {
+        jest.advanceTimersByTime(65_000);
+      });
+      expect(screen.getByTestId('session-clock')).toHaveTextContent('01:05');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('records a hold stopped early without shortening the sets after it', async () => {
     jest.useFakeTimers();
     try {
@@ -510,7 +526,7 @@ describe('while the keyboard is up', () => {
     startWorkout();
     await renderScreen(<SessionScreen />);
 
-    expect(screen.getByText(/^Started/)).toBeTruthy();
+    expect(screen.getByTestId('session-clock')).toBeTruthy();
   });
 
   it('keeps the sets themselves reachable', async () => {

@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.23] - 2026-12-08
+
+Storage schema **v7**, unchanged.
+
+### Changed
+
+- **The workout shows a running clock.** The top of a workout counts the time since it started as mm:ss, ticking every second, and goes to h:mm:ss past an hour. It replaces "Started 12m ago".
+
 ## [1.10.22] - 2026-12-07
 
 Storage schema **v7**, unchanged.
