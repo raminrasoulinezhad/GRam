@@ -51,3 +51,6 @@ newlogos/
 # artwork trial output: base64-heavy and regenerable, so it stays out of the history until a
 # pass is chosen and the chosen images are added deliberately
 assets/generated/
+
+# A local Blender install for the avatar pipeline (1.5 GB). Never commit it.
+experiments/avatar3d/tools/
