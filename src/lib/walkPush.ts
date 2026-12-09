@@ -63,8 +63,8 @@ export const WALK_PUSH_PROBLEM_TEXT: Record<WalkPushProblem, string> = {
   unsupported:
     'This browser cannot get alerts in the background. On iPhone, open GRam from its Home Screen icon (iOS 16.4 or later).',
   denied: 'Notifications are off for GRam. Turn them on in the iPhone Settings app, under Notifications, then GRam.',
-  subscribe: 'The phone did not let GRam sign up for background alerts. Try Send test notification in Profile.',
-  unconfigured: 'The site has no push key, so it cannot send alerts. Check Background alerts in Profile.',
+  subscribe: 'The phone did not let GRam sign up for background alerts. Finish the walk and start it again.',
+  unconfigured: 'The site has no push key, so it cannot send alerts.',
   server: 'The site turned the walk down, so alerts only show while GRam is open.',
   network: 'Could not reach the site, so alerts only show while GRam is open.',
 };
@@ -176,17 +176,9 @@ export async function publishWalkPush(
   return armed;
 }
 
-/**
- * Asks the site for one notification ten seconds from now, sent exactly as a walk row is.
- * Leaves a running walk alone.
- */
-export async function sendTestWalkPush(subscription: WalkSubscription): Promise<boolean> {
-  return sendToSite(subscription, { id: String(Date.now()), cues: [], test: true });
-}
-
 async function sendToSite(
   subscription: WalkSubscription,
-  body: { id: string; cues: ScheduledCue[]; test?: boolean },
+  body: { id: string; cues: ScheduledCue[] },
 ): Promise<boolean> {
   const json = subscription.toJSON ? subscription.toJSON() : subscription;
   if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) {
@@ -204,20 +196,6 @@ async function sendToSite(
   } catch {
     problem = 'network';
     return false;
-  }
-}
-
-export type WalkPushStatus = { configured: boolean; keyMatches: boolean };
-
-/** Yes/no answers about the site's push key. Null when the site could not be asked. */
-export async function fetchWalkPushStatus(): Promise<WalkPushStatus | null> {
-  try {
-    const response = await fetch('/.netlify/functions/walk-status', { cache: 'no-store' });
-    if (!response.ok) return null;
-    const data = (await response.json()) as Partial<WalkPushStatus>;
-    return { configured: data.configured === true, keyMatches: data.keyMatches === true };
-  } catch {
-    return null;
   }
 }
 

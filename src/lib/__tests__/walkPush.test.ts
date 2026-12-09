@@ -64,14 +64,6 @@ describe('telling the walk why rows will not arrive', () => {
     expect(walkPushProblem()).toBeNull();
   });
 
-  it('sends a test as one flagged request that does not arm the walk', async () => {
-    const { sendTestWalkPush } = jest.requireActual('@/lib/walkPush');
-    const fetchMock = jest.fn().mockResolvedValue({ ok: true, status: 200 });
-    global.fetch = fetchMock as unknown as typeof fetch;
-    expect(await sendTestWalkPush(sub)).toBe(true);
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ test: true, subscription: sub });
-  });
-
   it('reports a missing notification API as unsupported', async () => {
     const { prepareWalkPush, walkPushProblem } = jest.requireActual('@/lib/walkPush');
     const saved = (globalThis as { Notification?: unknown }).Notification;

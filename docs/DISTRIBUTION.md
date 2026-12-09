@@ -242,7 +242,6 @@ Normal updates, OTA or APK, never do.
 
 iOS freezes a home-screen web app as soon as another app is in front, so the page can't raise a walk's later rows. The site sends each one as a Web Push at its minute instead. For that to work:
 
-- **The `WALK_VAPID_PRIVATE_KEY` environment variable** in Netlify holds the private half of the public key in `src/lib/walkPush.ts` and `netlify/functions/pushSend.mjs`. Profile → **Background alerts** → *Check the site's push key* answers only yes or no: is it set, and does it match. It never shows the key.
+- **The `WALK_VAPID_PRIVATE_KEY` environment variable** in Netlify holds the private half of the public key in `src/lib/walkPush.ts` and `netlify/functions/pushSend.mjs`. If it is missing, a walk says so on its run screen.
 - **It only works on the production deploy.** The once-a-minute backup sender (`walk-due`) is a scheduled function, and Netlify runs those only on published deploys, never on branch deploys.
-- **Send test notification** sends one real push, ten seconds out, the same way a walk row is sent. Lock the phone after pressing it.
 - **Sound and vibration:** iOS plays its standard notification sound and buzzes for a web push. A web app can't choose its own sound. Silent mode, a Focus, or turning off GRam's notifications in the iPhone Settings app mutes it.

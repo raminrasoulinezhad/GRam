@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.27] - 2026-12-08
+
+Storage schema **v8**, unchanged.
+
+### Removed
+
+- **The temporary Background alerts card is gone from Profile.** It confirmed that walk rows arrive in the background. If they can't, the walk's run screen still says so and why.
+
 ## [1.10.26] - 2026-12-08
 
 Storage schema **v8**, unchanged.
