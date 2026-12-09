@@ -37,3 +37,57 @@ it('drops a row whose minute has already passed', () => {
   const cues = futureWalkCues([part(10), part(5)], startedAt, now);
   expect(cues.map((cue) => cue.tag)).toEqual(['gram-walk-2']);
 });
+
+describe('telling the walk why rows will not arrive', () => {
+  const sub = { endpoint: 'https://push.example/x', keys: { p256dh: 'p', auth: 'a' } };
+  const realFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  it.each([
+    [503, 'unconfigured'],
+    [400, 'server'],
+  ])('names a %s from the site', async (status, problem) => {
+    const { publishWalkPush, walkPushProblem, walkPushArmed } = jest.requireActual('@/lib/walkPush');
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status }) as unknown as typeof fetch;
+    expect(await publishWalkPush(sub, [part(10), part(5)], Date.now())).toBe(false);
+    expect(walkPushArmed()).toBe(false);
+    expect(walkPushProblem()).toBe(problem);
+  });
+
+  it('clears the problem once the site accepts the walk', async () => {
+    const { publishWalkPush, walkPushProblem, walkPushArmed } = jest.requireActual('@/lib/walkPush');
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200 }) as unknown as typeof fetch;
+    expect(await publishWalkPush(sub, [part(10)], Date.now())).toBe(true);
+    expect(walkPushArmed()).toBe(true);
+    expect(walkPushProblem()).toBeNull();
+  });
+
+  it('sends a test as one flagged request that does not arm the walk', async () => {
+    const { sendTestWalkPush } = jest.requireActual('@/lib/walkPush');
+    const fetchMock = jest.fn().mockResolvedValue({ ok: true, status: 200 });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    expect(await sendTestWalkPush(sub)).toBe(true);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ test: true, subscription: sub });
+  });
+
+  it('reports a missing notification API as unsupported', async () => {
+    const { prepareWalkPush, walkPushProblem } = jest.requireActual('@/lib/walkPush');
+    const saved = (globalThis as { Notification?: unknown }).Notification;
+    delete (globalThis as { Notification?: unknown }).Notification;
+    try {
+      expect(await prepareWalkPush()).toBeNull();
+      expect(walkPushProblem()).toBe('unsupported');
+    } finally {
+      if (saved) (globalThis as { Notification?: unknown }).Notification = saved;
+    }
+  });
+});
+
+it('opens the cue store with strong reads, so a row just claimed is not skipped', () => {
+  for (const name of ['walk-schedule', 'walk-schedule-background', 'walk-due']) {
+    const source = readFileSync(resolve(__dirname, `../../../netlify/functions/${name}.mjs`), 'utf8');
+    expect(source).toContain("consistency: 'strong'");
+  }
+});

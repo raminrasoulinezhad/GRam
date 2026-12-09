@@ -13,6 +13,7 @@ import {
   walkSeconds,
 } from '@/lib/walk';
 import { postWalkCue } from '@/lib/walkCue';
+import { WALK_PUSH_PROBLEM_TEXT, walkPushProblem } from '@/lib/walkPush';
 import { useStore } from '@/store/useStore';
 import { Button, Dim, Empty, Screen } from '@/ui/components';
 import { theme } from '@/ui/theme';
@@ -63,6 +64,14 @@ export default function WalkRunScreen() {
         <Text style={s.kicker}>OVERALL</Text>
         <Text style={s.clock}>{formatClock(Math.min(elapsed, total))}</Text>
         <Dim>of {formatClock(total)}</Dim>
+
+        {/* Read every second with the clock, so it appears once the site has answered. */}
+        {walkPushProblem() && !over ? (
+          <View style={s.warn} testID="walk-push-problem">
+            <Text style={s.warnTitle}>Background alerts are off</Text>
+            <Dim>{WALK_PUSH_PROBLEM_TEXT[walkPushProblem()!]}</Dim>
+          </View>
+        ) : null}
 
         <View style={s.cue}>
           <Text style={s.cueLabel}>{over ? 'FINISHED' : partSpan(active.parts, index)}</Text>
@@ -118,6 +127,15 @@ const s = StyleSheet.create({
     letterSpacing: 1,
   },
   cueBody: { color: theme.color.text, fontSize: theme.font.h3, fontWeight: '700' },
+  warn: {
+    marginTop: theme.space(2),
+    padding: theme.space(3),
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.color.warn,
+    gap: theme.space(1),
+  },
+  warnTitle: { color: theme.color.warn, fontSize: theme.font.body, fontWeight: '800' },
   row: { color: theme.color.textFaint, fontSize: theme.font.small },
   rowNow: { color: theme.color.text, fontWeight: '700' },
   rowDone: { color: theme.color.textDim },

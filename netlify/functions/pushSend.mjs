@@ -3,7 +3,7 @@ import ece from 'http_ece';
 import { walkPushMessage } from './pushMessage.mjs';
 
 /** Same public key the installed app subscribes with. The private key is the host's secret. */
-const PUBLIC_KEY =
+export const PUBLIC_KEY =
   'BIUVH7FZPOojlu2Het618UdUDvbOC0bqwqwBzIkosyZiwZWFuVKp6VBAo-0E7fHpx0v44Z57IH7psqqqlpGiT54';
 
 const SUBJECT = 'https://github.com/raminrasoulinezhad/GRam';

@@ -49,3 +49,24 @@ describe('Weird walking on My week', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/walk-run');
   });
 });
+
+describe('a walk whose rows the site will not deliver', () => {
+  it('says so on the run screen instead of going quiet', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const WalkRun = require('../../app/walk-run').default;
+    const { publishWalkPush } = jest.requireActual('@/lib/walkPush');
+    const realFetch = global.fetch;
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 503 }) as unknown as typeof fetch;
+    try {
+      store().addWalk();
+      store().startWalk();
+      const walk = store().activeWalk!;
+      await publishWalkPush({ endpoint: 'https://p/x', keys: { p256dh: 'p', auth: 'a' } }, walk.parts, walk.startedAt);
+      await renderScreen(<WalkRun />);
+      expect(screen.getByTestId('walk-push-problem')).toBeTruthy();
+      expect(screen.getByText(/no push key/)).toBeTruthy();
+    } finally {
+      global.fetch = realFetch;
+    }
+  });
+});

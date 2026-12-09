@@ -38,7 +38,7 @@ export default async (req) => {
   const id = typeof body.id === 'string' ? body.id : '';
   if (!/^\d+$/.test(id)) return;
 
-  const store = getStore(STORE);
+  const store = getStore({ name: STORE, consistency: 'strong' });
   const started = Date.now();
   while (Date.now() - started < BUDGET_MS) {
     const state = await store.get(id, { type: 'json' });

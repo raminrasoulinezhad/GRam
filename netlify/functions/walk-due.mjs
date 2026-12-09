@@ -8,7 +8,7 @@ import { deliverDueWalks } from './deliverCues.mjs';
  * every minute and sends anything that is due and not yet sent.
  */
 export default async () => {
-  await deliverDueWalks(getStore('walk-cues'));
+  await deliverDueWalks(getStore({ name: 'walk-cues', consistency: 'strong' }));
 };
 
 export const config = {

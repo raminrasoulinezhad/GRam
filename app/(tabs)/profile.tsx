@@ -20,6 +20,7 @@ import { DateField } from '@/ui/DateField';
 import { FeedbackCard } from '@/ui/FeedbackCard';
 import { ShareCard } from '@/ui/ShareCard';
 import { ThemeCard } from '@/ui/ThemeCard';
+import { WalkPushCard } from '@/ui/WalkPushCard';
 import { WheelField } from '@/ui/WheelField';
 import { theme } from '@/ui/theme';
 import { useKeepScrollAcrossThemeChange } from '@/ui/themeReload';
@@ -321,6 +322,7 @@ export default function ProfileScreen() {
           * someone is about to quote in a bug report is right underneath it.
           */}
         <FeedbackCard />
+        <WalkPushCard />
         {/*
           * About: which build this is, and what it holds.
           *

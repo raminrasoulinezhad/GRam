@@ -6,6 +6,19 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.26] - 2026-12-08
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **Walk rows arrive while GRam is in the background.** The site was reading back its own just-written schedule through a cache that can lag a minute behind. It then skipped the row it had just claimed, and two minutes later gave up on it. It now reads its own writes.
+
+### Added
+
+- **The walk says when background alerts are off, and why.** Before, a refused push quietly fell back to banners the iPhone holds until GRam is opened again.
+- **Profile → Background alerts (temporary).** Checks whether the site's push key is set and matches the app (yes or no only, never the key), and sends a test notification that arrives ten seconds later.
+
 ## [1.10.25] - 2026-12-08
 
 Storage schema **v8**. Upgrading adds an empty walk; every plan and logged set is kept.
