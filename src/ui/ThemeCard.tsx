@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore } from '@/store/useStore';
-import { Card, Dim, H2 } from './components';
+import { holidayOn } from '@/lib/holidays';
+import { Card, Chip, Dim, H2 } from './components';
 import { Sheet } from './Sheet';
-import { theme, themeAppliesImmediately, writeLaunchTheme } from './theme';
+import { theme, themeAppliesImmediately, writeHolidayThemes, writeLaunchTheme } from './theme';
 import { THEME_ORDER, THEMES, type ThemeId } from './themes';
 import { wasPickerOpen } from './themeReload';
 import { reloadApp } from './useThemeSync';
@@ -26,6 +27,7 @@ import { reloadApp } from './useThemeSync';
 export function ThemeCard() {
   const chosen = useStore((s) => s.settings.themeId);
   const updateSettings = useStore((s) => s.updateSettings);
+  const holidays = useStore((s) => s.settings.holidayThemes);
   // Reopened after a theme change so trying a second colour is one tap, not four.
   const [open, setOpen] = useState(() => wasPickerOpen());
 
@@ -49,6 +51,13 @@ export function ThemeCard() {
      * colour is one tap rather than four.
      */
     reloadApp(true);
+  }
+
+  function setHolidays(on: boolean) {
+    if (on === holidays) return;
+    updateSettings({ holidayThemes: on });
+    // Only a holiday looks different, so only then is a reload worth it.
+    if (writeHolidayThemes(on) && holidayOn(new Date()) !== null) reloadApp();
   }
 
   return (
@@ -75,6 +84,21 @@ export function ThemeCard() {
         </Text>
         <Ionicons name="chevron-down" size={16} color={theme.color.textFaint} />
       </Pressable>
+
+      {themeAppliesImmediately ? (
+        <>
+          <Text style={s.label}>HOLIDAY THEMES</Text>
+          <View style={s.chips}>
+            <Chip label="On" active={holidays} onPress={() => setHolidays(true)} testID="holiday-themes-on" />
+            <Chip label="Off" active={!holidays} onPress={() => setHolidays(false)} testID="holiday-themes-off" />
+          </View>
+          <Dim style={s.hint} testID="holiday-themes-hint">
+            {theme.holiday
+              ? `Today is ${theme.holiday.name}, so the app wears its colours. Your own look comes back the day after.`
+              : "On Canadian holidays the app wears that day's colours, then goes back to your own look."}
+          </Dim>
+        </>
+      ) : null}
 
       {open ? (
         <Sheet title="Look" onClose={() => setOpen(false)} testID="theme-sheet">
@@ -140,6 +164,15 @@ function ThemeRow({
 
 const s = StyleSheet.create({
   hint: { marginTop: theme.space(1), marginBottom: theme.space(2), lineHeight: 19 },
+  label: {
+    marginTop: theme.space(4),
+    marginBottom: theme.space(2),
+    color: theme.color.textFaint,
+    fontSize: theme.font.tiny,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  chips: { flexDirection: 'row', gap: theme.space(2) },
   field: {
     flexDirection: 'row',
     alignItems: 'center',

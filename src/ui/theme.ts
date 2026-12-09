@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
-import { DEFAULT_THEME, THEMES, type Palette, type ThemeId } from './themes';
+import { holidayOn, type Holiday } from '@/lib/holidays';
+import { DEFAULT_THEME, HOLIDAY_THEMES, THEMES, type Palette, type ThemeId, type ThemeMeta } from './themes';
 
 /**
  * The colours and metrics every screen draws with.
@@ -29,6 +30,9 @@ import { DEFAULT_THEME, THEMES, type Palette, type ThemeId } from './themes';
  * that payload reaches megabytes after a few years of training, and this runs before paint.
  */
 export const THEME_KEY = 'gram-theme';
+
+/** Mirror of `settings.holidayThemes`, for the same reason: it decides the palette before paint. */
+export const HOLIDAY_THEMES_KEY = 'gram-holiday-themes';
 
 function isThemeId(value: unknown): value is ThemeId {
   return typeof value === 'string' && value in THEMES;
@@ -78,11 +82,57 @@ export function writeLaunchTheme(id: ThemeId): boolean {
   }
 }
 
-const active = THEMES[readLaunchTheme()] ?? THEMES[DEFAULT_THEME];
+/** Whether holiday palettes are on. Off only once someone switches them off; web only. */
+export function readHolidayThemes(): boolean {
+  try {
+    const store = syncStore();
+    return store !== null && store.getItem(HOLIDAY_THEMES_KEY) !== 'off';
+  } catch {
+    return false;
+  }
+}
+
+/** Caches the switch for the next launch. Returns whether it stuck, like writeLaunchTheme. */
+export function writeHolidayThemes(on: boolean): boolean {
+  const store = syncStore();
+  if (!store) return false;
+  try {
+    store.setItem(HOLIDAY_THEMES_KEY, on ? 'on' : 'off');
+    return readHolidayThemes() === on;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What to paint: today's holiday palette when there is one and they are on, otherwise the
+ * chosen theme. The choice itself is never changed, so the next ordinary day paints it again.
+ */
+export function launchPalette(
+  chosen: ThemeId,
+  holidaysOn: boolean,
+  now: Date,
+): { meta: ThemeMeta; holiday: Holiday | null } {
+  const holiday = holidaysOn ? holidayOn(now) : null;
+  if (holiday) {
+    const meta = holiday.palette === 'canadian' ? THEMES.canadian : HOLIDAY_THEMES[holiday.palette];
+    return { meta, holiday };
+  }
+  return { meta: THEMES[chosen] ?? THEMES[DEFAULT_THEME], holiday: null };
+}
+
+const chosenId = readLaunchTheme();
+const launch = launchPalette(chosenId, readHolidayThemes(), new Date());
+const active = launch.meta;
 
 export const theme = {
-  /** Which palette is painted right now. Fixed for the lifetime of this launch. */
-  id: active.id as ThemeId,
+  /**
+   * The chosen theme, which the store and the picker talk about. On a holiday the palette
+   * painted is the holiday's instead: see `holiday` and `color`. Fixed for this launch.
+   */
+  id: chosenId,
+  /** Today's holiday when its palette is the one painted, otherwise null. */
+  holiday: launch.holiday,
   /** Dark ink on a light ground. Drives the status bar and anything else that must invert. */
   light: active.light,
   color: { ...active.colors } as Palette,

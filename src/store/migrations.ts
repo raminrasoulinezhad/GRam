@@ -55,6 +55,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showExercisePhotos: true,
   // No migration step, for the same reason as themeId: coerce spreads these defaults under it.
   seenNotice: null,
+  // Same: a default under the stored settings, so no migration step.
+  holidayThemes: true,
   // No migration step needed: `coerce` spreads stored settings over these defaults, so
   // installs from before animations existed pick this up on their next launch.
   showExerciseAnimations: true,
@@ -539,7 +541,8 @@ function coerceSettings(stored: Record<string, unknown>): Settings {
       ? (merged.themeId as Settings['themeId'])
       : DEFAULT_THEME;
   const seenNotice = typeof merged.seenNotice === 'string' ? merged.seenNotice : null;
-  return { ...merged, themeId, seenNotice };
+  const holidayThemes = typeof merged.holidayThemes === 'boolean' ? merged.holidayThemes : true;
+  return { ...merged, themeId, seenNotice, holidayThemes };
 }
 
 export function coerce(state: Record<string, unknown>): PersistedState {

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { useStore } from '@/store/useStore';
-import { readLaunchTheme, theme, writeLaunchTheme } from './theme';
+import { holidayOn } from '@/lib/holidays';
+import { readHolidayThemes, readLaunchTheme, theme, writeHolidayThemes, writeLaunchTheme } from './theme';
 import { markThemeReload } from './themeReload';
 
 /**
@@ -19,6 +20,7 @@ import { markThemeReload } from './themeReload';
  */
 export function useThemeSync() {
   const wanted = useStore((s) => s.settings.themeId);
+  const holidaysWanted = useStore((s) => s.settings.holidayThemes);
   const hydrated = useStore.persist.hasHydrated();
   const reloaded = useRef(false);
 
@@ -26,16 +28,18 @@ export function useThemeSync() {
     // Before hydration `wanted` is the default rather than the user's, and acting on it would
     // reload anyone whose stored theme is not the default, every single launch.
     if (!hydrated || reloaded.current) return;
-    if (readLaunchTheme() === wanted) return;
+    if (readLaunchTheme() === wanted && readHolidayThemes() === holidaysWanted) return;
 
-    const stuck = writeLaunchTheme(wanted);
+    const stuck = writeLaunchTheme(wanted) && writeHolidayThemes(holidaysWanted);
     // Nothing painted yet is wrong if the palette on screen already matches; the write was just
-    // catching the cache up.
-    if (!stuck || theme.id === wanted) return;
+    // catching the cache up. A holiday switch only changes the paint on a holiday.
+    const paintedHoliday = theme.holiday !== null;
+    const wantHoliday = holidaysWanted && holidayOn(new Date()) !== null;
+    if (!stuck || (theme.id === wanted && paintedHoliday === wantHoliday)) return;
 
     reloaded.current = true;
     reloadApp();
-  }, [hydrated, wanted]);
+  }, [hydrated, wanted, holidaysWanted]);
 }
 
 /**

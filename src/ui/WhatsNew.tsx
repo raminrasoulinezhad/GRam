@@ -16,6 +16,12 @@ export const NOTICES: Notice[] = [
     message:
       'The top of a workout now shows how long you have been going, as a clock that ticks every second.',
   },
+  {
+    version: '1.10.30',
+    title: 'New: holiday themes',
+    message:
+      "On Canadian holidays GRam now wears the day's colours, from Canada Day red to Christmas green, then goes back to your own look the next day. You can turn this off in Profile, under Look.",
+  },
 ];
 
 /** -1, 0 or 1, comparing "1.10.2" style versions number by number. */

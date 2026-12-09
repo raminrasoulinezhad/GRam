@@ -1,4 +1,4 @@
-import { DEFAULT_THEME, THEMES, THEME_ORDER, type ThemeMeta } from '@/ui/themes';
+import { DEFAULT_THEME, HOLIDAY_THEMES, THEMES, THEME_ORDER, type ThemeMeta } from '@/ui/themes';
 
 /**
  * Relative luminance, per WCAG 2.1. Enough of the maths to check a palette without pulling in
@@ -51,7 +51,8 @@ function distinguishable(a: string, b: string): boolean {
   return saturation(a) > 0.2 && saturation(b) > 0.2 && hueGap(a, b) >= 25;
 }
 
-const all = Object.values(THEMES);
+// Holiday palettes are held to every rule as well: they paint the same screens.
+const all = [...Object.values(THEMES), ...Object.values(HOLIDAY_THEMES)];
 const named = all.map((t) => [t.name, t] as const);
 
 describe('every palette is usable, not just handsome', () => {

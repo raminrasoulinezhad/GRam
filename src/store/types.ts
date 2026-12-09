@@ -158,6 +158,11 @@ export type Settings = {
    */
   seenNotice: string | null;
   /**
+   * Whether Canadian holidays paint their own palette for the day. On by default; the chosen
+   * theme is untouched either way. See src/lib/holidays.ts.
+   */
+  holidayThemes: boolean;
+  /**
    * Whether the exercise pages show the animated 3D avatar (web builds only - native and
    * exercises without pose data fall back to the photo/drawing behaviour above). The avatar
    * is our own work end to end: a CC0 body, poses authored as joint angles, muscles painted

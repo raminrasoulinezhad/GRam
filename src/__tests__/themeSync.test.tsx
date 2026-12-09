@@ -14,12 +14,27 @@ import { useThemeSync } from '@/ui/useThemeSync';
 const mockRead = jest.fn();
 const mockWrite = jest.fn();
 
+// The holiday switch's launch cache; by default it agrees with the stored setting (on).
+let mockHolidaysCached = true;
+const mockTheme: { id: string; holiday: { name: string } | null } = { id: 'midnight', holiday: null };
+let mockToday: { name: string } | null = null;
+
 jest.mock('@/ui/theme', () => ({
   // `theme.id` is the palette actually on screen, fixed at import in the real module.
-  theme: { id: 'midnight' },
+  get theme() {
+    return mockTheme;
+  },
   readLaunchTheme: () => mockRead(),
   writeLaunchTheme: (id: string) => mockWrite(id),
+  readHolidayThemes: () => mockHolidaysCached,
+  writeHolidayThemes: (on: boolean) => {
+    mockHolidaysCached = on;
+    return true;
+  },
 }));
+
+// A fixed calendar, so a run on a real holiday does not change what these tests see.
+jest.mock('@/lib/holidays', () => ({ holidayOn: () => mockToday }));
 
 /**
  * A component rather than renderHook: renderHook does not flush effects in this setup, and the
@@ -50,6 +65,9 @@ const realOS = Platform.OS;
 beforeEach(() => {
   jest.clearAllMocks();
   useStore.getState().resetAll();
+  mockHolidaysCached = true;
+  mockTheme.holiday = null;
+  mockToday = null;
 
   // The web, because that is where reloading is a thing that happens. Under the default native
   // platform reloadApp returns early and every assertion about it would pass for the wrong
@@ -154,5 +172,31 @@ describe('catching the painted palette up with the stored one', () => {
     await chooseAgain('logbook');
 
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the holiday switch', () => {
+  it('reloads once when holiday themes are turned off on a holiday', async () => {
+    mockToday = { name: 'Christmas' };
+    mockTheme.holiday = { name: 'Christmas' };
+    mockRead.mockReturnValue('midnight');
+    mockWrite.mockReturnValue(true);
+    useStore.getState().updateSettings({ holidayThemes: false });
+
+    await mount();
+
+    expect(mockHolidaysCached).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('only updates the cache on an ordinary day, where nothing would look different', async () => {
+    mockRead.mockReturnValue('midnight');
+    mockWrite.mockReturnValue(true);
+    useStore.getState().updateSettings({ holidayThemes: false });
+
+    await mount();
+
+    expect(mockHolidaysCached).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
   });
 });

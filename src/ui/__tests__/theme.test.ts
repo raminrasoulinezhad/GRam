@@ -1,4 +1,4 @@
-import { DEFAULT_THEME, THEMES } from '@/ui/themes';
+import { DEFAULT_THEME, HOLIDAY_THEMES, THEMES } from '@/ui/themes';
 
 /**
  * The launch path: how a chosen theme reaches the stylesheets.
@@ -58,9 +58,16 @@ function launch(options: { web?: boolean; storage?: unknown }): ThemeModule {
   return mod;
 }
 
+// An ordinary day, so a run on a real holiday does not paint that holiday over every test.
+const ORDINARY_DAY = new Date(2026, 5, 15, 12);
+beforeEach(() => {
+  jest.useFakeTimers({ now: ORDINARY_DAY, doNotFake: ['setTimeout', 'setInterval', 'nextTick', 'setImmediate'] });
+});
+
 afterEach(() => {
   mockOS = 'web';
   delete (globalThis as { localStorage?: unknown }).localStorage;
+  jest.useRealTimers();
 });
 
 describe('the palette the app paints with', () => {
@@ -159,5 +166,54 @@ describe('the heatmap ramp', () => {
     expect(rampColor(0, 20)).toBe(THEMES.neon.colors.ramp[0]);
     expect(rampIntensity(0, 20)).toBe(1);
     expect(rampColor(20, 20)).toBe(THEMES.neon.colors.ramp[5]);
+  });
+});
+
+describe('holiday palettes', () => {
+  const christmas = new Date(2026, 11, 25, 9);
+
+  it('paints the holiday over the chosen theme, and keeps the choice', () => {
+    jest.setSystemTime(christmas);
+    const mod = launch({ storage: fakeStorage({ 'gram-theme': 'chalk' }) });
+
+    expect(mod.theme.id).toBe('chalk');
+    expect(mod.theme.holiday?.name).toBe('Christmas');
+    expect(mod.theme.color.bg).toBe(HOLIDAY_THEMES.christmas.colors.bg);
+    expect(mod.theme.light).toBe(false);
+  });
+
+  it('paints the chosen theme once holiday themes are off', () => {
+    jest.setSystemTime(christmas);
+    const mod = launch({ storage: fakeStorage({ 'gram-theme': 'chalk', 'gram-holiday-themes': 'off' }) });
+
+    expect(mod.theme.holiday).toBeNull();
+    expect(mod.theme.color.bg).toBe(THEMES.chalk.colors.bg);
+  });
+
+  it('goes back to the chosen theme the day after', () => {
+    jest.setSystemTime(new Date(2026, 11, 27, 9));
+    const mod = launch({ storage: fakeStorage({ 'gram-theme': 'chalk' }) });
+
+    expect(mod.theme.holiday).toBeNull();
+    expect(mod.theme.color.bg).toBe(THEMES.chalk.colors.bg);
+  });
+
+  it('wears the Canadian theme on Canada Day', () => {
+    const { launchPalette } = launch({ storage: fakeStorage() });
+    expect(launchPalette('midnight', true, new Date(2026, 6, 1)).meta.id).toBe('canadian');
+  });
+
+  it('stays off on a platform with no synchronous storage, where it could not be switched off', () => {
+    jest.setSystemTime(christmas);
+    const mod = launch({ web: false, storage: fakeStorage() });
+    expect(mod.theme.holiday).toBeNull();
+  });
+
+  it('remembers the switch for the next launch', () => {
+    const storage = fakeStorage();
+    const mod = launch({ storage });
+    expect(mod.readHolidayThemes()).toBe(true);
+    expect(mod.writeHolidayThemes(false)).toBe(true);
+    expect(storage._data.get('gram-holiday-themes')).toBe('off');
   });
 });

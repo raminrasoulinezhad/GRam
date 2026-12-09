@@ -182,3 +182,11 @@ describe('after a theme change has reloaded the app', () => {
     expect(screen.queryByTestId('theme-sheet')).toBeNull();
   });
 });
+
+describe('holiday themes', () => {
+  it('is on by default, and the switch is stored with the settings', () => {
+    expect(useStore.getState().settings.holidayThemes).toBe(true);
+    useStore.getState().updateSettings({ holidayThemes: false });
+    expect(useStore.getState().settings.holidayThemes).toBe(false);
+  });
+});

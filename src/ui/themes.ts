@@ -68,8 +68,26 @@ export type ThemeId =
   | 'logbook'
   | 'canadian';
 
+/**
+ * The palettes painted on Canadian holidays, over whatever theme is chosen. They are not in
+ * the picker: they come and go with the calendar (see src/lib/holidays.ts). Canada Day uses
+ * the Canadian theme above rather than a copy of it.
+ */
+export type HolidayThemeId =
+  | 'newyear'
+  | 'valentine'
+  | 'stpatrick'
+  | 'easter'
+  | 'victoria'
+  | 'labour'
+  | 'truth'
+  | 'thanksgiving'
+  | 'halloween'
+  | 'remembrance'
+  | 'christmas';
+
 export type ThemeMeta = {
-  id: ThemeId;
+  id: ThemeId | HolidayThemeId;
   name: string;
   /** One line for the picker. */
   blurb: string;
@@ -418,3 +436,252 @@ export const THEME_ORDER: readonly ThemeId[] = [
   'logbook',
   'canadian',
 ];
+
+/**
+ * Held to every rule the chosen themes are (themes.test.ts checks them all), because a body map
+ * that lies on Christmas is still a body map that lies.
+ */
+export const HOLIDAY_THEMES: Record<HolidayThemeId, ThemeMeta> = {
+  newyear: {
+    id: 'newyear',
+    name: 'New Year',
+    blurb: 'Black and gold, for the turn of the year.',
+    light: false,
+    colors: {
+      bg: '#0A0A0F',
+      surface: '#15151D',
+      surfaceAlt: '#1E1E28',
+      border: '#2C2C3A',
+      text: '#F5F1E6',
+      textDim: '#B8B09A',
+      textFaint: '#8A846F',
+      accent: '#F2C94C',
+      accentDim: '#5C4A12',
+      danger: '#F87171',
+      warn: '#FB923C',
+      onAccent: '#1A1405',
+      onDanger: '#2A0A0A',
+      ramp: ['#1F1F2A', '#3B3F6B', '#5B66A8', '#9AA5D6', '#F2A93B', '#E8603C'],
+    },
+  },
+  valentine: {
+    id: 'valentine',
+    name: "Valentine's Day",
+    blurb: 'Rose on blush, for February 14.',
+    light: true,
+    colors: {
+      bg: '#FFF5F7',
+      surface: '#FFFFFF',
+      surfaceAlt: '#FCE7EC',
+      border: '#F3C6D1',
+      text: '#2A1018',
+      textDim: '#6B3A47',
+      textFaint: '#86606A',
+      accent: '#C2185B',
+      accentDim: '#F8BBD0',
+      danger: '#7F1D1D',
+      warn: '#92400E',
+      onAccent: '#FFFFFF',
+      onDanger: '#FFFFFF',
+      ramp: ['#F1E4E8', '#A9C4E8', '#5E8FD0', '#D99A2B', '#E0602A', '#B81D4A'],
+    },
+  },
+  stpatrick: {
+    id: 'stpatrick',
+    name: "St. Patrick's Day",
+    blurb: 'Green on deep green, for March 17.',
+    light: false,
+    colors: {
+      bg: '#07140D',
+      surface: '#0F2018',
+      surfaceAlt: '#162B20',
+      border: '#22402F',
+      text: '#EAF7EF',
+      textDim: '#9CC5AC',
+      textFaint: '#6F9A80',
+      accent: '#34D399',
+      accentDim: '#14532D',
+      danger: '#F87171',
+      warn: '#FBBF24',
+      onAccent: '#03140B',
+      onDanger: '#2A0A0A',
+      ramp: ['#14281D', '#1D4E6B', '#2C7FA8', '#56B4D3', '#F5A524', '#EF5A3C'],
+    },
+  },
+  easter: {
+    id: 'easter',
+    name: 'Easter',
+    blurb: 'Lilac and spring pastels, Good Friday to Easter Monday.',
+    light: true,
+    colors: {
+      bg: '#FAF7FF',
+      surface: '#FFFFFF',
+      surfaceAlt: '#F1EBFB',
+      border: '#DCD0F0',
+      text: '#1F1633',
+      textDim: '#53466E',
+      textFaint: '#6E6388',
+      accent: '#7C3AED',
+      accentDim: '#E4D7FB',
+      danger: '#B91C1C',
+      warn: '#B45309',
+      onAccent: '#FFFFFF',
+      onDanger: '#FFFFFF',
+      ramp: ['#EEEAF4', '#9CC3E6', '#4A9CC8', '#C9932A', '#D2621E', '#C2352A'],
+    },
+  },
+  victoria: {
+    id: 'victoria',
+    name: 'Victoria Day',
+    blurb: 'Royal purple, for the May long weekend.',
+    light: false,
+    colors: {
+      bg: '#120D22',
+      surface: '#1B1530',
+      surfaceAlt: '#241D3D',
+      border: '#352B57',
+      text: '#EFEAFB',
+      textDim: '#ADA2CF',
+      textFaint: '#8479A8',
+      accent: '#C4B5FD',
+      accentDim: '#4C3B8A',
+      danger: '#F87171',
+      warn: '#FBBF24',
+      onAccent: '#140C2B',
+      onDanger: '#2A0A0A',
+      ramp: ['#221B38', '#1F4E79', '#2B7DB5', '#52B0D9', '#F2A23A', '#EC5B46'],
+    },
+  },
+  labour: {
+    id: 'labour',
+    name: 'Labour Day',
+    blurb: 'Work-shirt navy and safety yellow.',
+    light: false,
+    colors: {
+      bg: '#0D1520',
+      surface: '#152030',
+      surfaceAlt: '#1C2A3D',
+      border: '#2A3C55',
+      text: '#EAF0F7',
+      textDim: '#9EB0C6',
+      textFaint: '#74879E',
+      accent: '#FACC15',
+      accentDim: '#5B4A06',
+      danger: '#F87171',
+      warn: '#FB923C',
+      onAccent: '#171203',
+      onDanger: '#2A0A0A',
+      ramp: ['#1B2738', '#1E4A6E', '#2A78A8', '#4FAFD6', '#F59E0B', '#E5533D'],
+    },
+  },
+  truth: {
+    id: 'truth',
+    name: 'Truth and Reconciliation',
+    blurb: 'Orange, for Orange Shirt Day. Every Child Matters.',
+    light: false,
+    colors: {
+      bg: '#14100C',
+      surface: '#1F1914',
+      surfaceAlt: '#29211A',
+      border: '#3D3126',
+      text: '#F6EEE6',
+      textDim: '#C2AE9A',
+      textFaint: '#97836F',
+      accent: '#F97316',
+      accentDim: '#6B2E08',
+      danger: '#FCA5A5',
+      warn: '#FDE047',
+      onAccent: '#1A0B02',
+      onDanger: '#2A0A0A',
+      ramp: ['#262019', '#2F4F5E', '#3E7C8F', '#6BAFC0', '#F59E0B', '#EA580C'],
+    },
+  },
+  thanksgiving: {
+    id: 'thanksgiving',
+    name: 'Thanksgiving',
+    blurb: 'Harvest amber on warm brown.',
+    light: false,
+    colors: {
+      bg: '#17110B',
+      surface: '#221A12',
+      surfaceAlt: '#2C2218',
+      border: '#433426',
+      text: '#F8EFE3',
+      textDim: '#C7B29A',
+      textFaint: '#9C8670',
+      accent: '#F59E0B',
+      accentDim: '#6B4205',
+      danger: '#F87171',
+      warn: '#FDE68A',
+      onAccent: '#1A1003',
+      onDanger: '#2A0A0A',
+      ramp: ['#2A2118', '#3F5B3A', '#5E8A4E', '#A3B84F', '#E8892A', '#C2410C'],
+    },
+  },
+  halloween: {
+    id: 'halloween',
+    name: 'Halloween',
+    blurb: 'Pumpkin orange on night purple.',
+    light: false,
+    colors: {
+      bg: '#0E0B14',
+      surface: '#18131F',
+      surfaceAlt: '#211A2B',
+      border: '#33283F',
+      text: '#F3EEF8',
+      textDim: '#B3A6C4',
+      textFaint: '#887B99',
+      accent: '#FB923C',
+      accentDim: '#6B3110',
+      danger: '#F87171',
+      warn: '#A3E635',
+      onAccent: '#1A0B02',
+      onDanger: '#2A0A0A',
+      ramp: ['#1F1828', '#3B2A63', '#6B46A8', '#9F7AEA', '#F59E0B', '#EA580C'],
+    },
+  },
+  remembrance: {
+    id: 'remembrance',
+    name: 'Remembrance Day',
+    blurb: 'A poppy red on black.',
+    light: false,
+    colors: {
+      bg: '#0B0B0C',
+      surface: '#161617',
+      surfaceAlt: '#1F1F21',
+      border: '#2E2E31',
+      text: '#EDEDEF',
+      textDim: '#A3A3A9',
+      textFaint: '#7C7C83',
+      accent: '#D32F2F',
+      accentDim: '#5C1210',
+      danger: '#FFB4B4',
+      warn: '#FBBF24',
+      onAccent: '#FFFFFF',
+      onDanger: '#2A0A0A',
+      ramp: ['#1C1C1F', '#2D4356', '#3F6E8C', '#6EA3C2', '#E0A03A', '#D63C2F'],
+    },
+  },
+  christmas: {
+    id: 'christmas',
+    name: 'Christmas',
+    blurb: 'Holly red on pine green, December 20 to Boxing Day.',
+    light: false,
+    colors: {
+      bg: '#08160F',
+      surface: '#10221A',
+      surfaceAlt: '#172D22',
+      border: '#244433',
+      text: '#F2F7F3',
+      textDim: '#A6C2B0',
+      textFaint: '#789A84',
+      accent: '#F05252',
+      accentDim: '#6B1414',
+      danger: '#FFB3B3',
+      warn: '#FACC15',
+      onAccent: '#1A0505',
+      onDanger: '#2A0A0A',
+      ramp: ['#15291E', '#1D4F6B', '#2D80A6', '#5DB6D6', '#F0A92E', '#E2503A'],
+    },
+  },
+};

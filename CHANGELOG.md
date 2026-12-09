@@ -6,6 +6,15 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.30] - 2026-12-08
+
+Storage schema **v8**, unchanged. Settings gain `holidayThemes` (on), filled in by the defaults, so no migration step.
+
+### Added
+
+- **Holiday themes.** On Canadian holidays the app wears the day's colours, then goes back to your own look the next day: New Year (Dec 31–Jan 1), Valentine's Day, St. Patrick's Day, Easter (Good Friday to Easter Monday), Victoria Day, Canada Day, Labour Day, the National Day for Truth and Reconciliation, Thanksgiving, Halloween (Oct 25–31), Remembrance Day and Christmas (Dec 20 to Boxing Day). Your chosen theme is never changed. Turn it off in Profile → Look → Holiday themes. Every holiday palette passes the same contrast and body-map checks as the regular themes.
+- **A "what's new" note** announces it once.
+
 ## [1.10.29] - 2026-12-08
 
 Storage schema **v8**, unchanged.
