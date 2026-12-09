@@ -7,11 +7,11 @@ import {
   formatIncline,
   formatSpeed,
   partSpan,
-  formatClock,
   partRemaining,
   walkPartIndex,
   walkSeconds,
 } from '@/lib/walk';
+import { formatClock } from '@/lib/format';
 import { postWalkCue } from '@/lib/walkCue';
 import { WALK_PUSH_PROBLEM_TEXT, walkPushProblem } from '@/lib/walkPush';
 import { useStore } from '@/store/useStore';

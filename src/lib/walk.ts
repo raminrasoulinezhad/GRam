@@ -83,12 +83,6 @@ export function walkCuePlan(
   return cues;
 }
 
-export function formatClock(totalSec: number): string {
-  const s = Math.max(0, Math.floor(totalSec));
-  const m = Math.floor(s / 60);
-  return `${m}:${String(s % 60).padStart(2, '0')}`;
-}
-
 /**
  * The cue owed at this moment, or null if this part was already announced.
  *

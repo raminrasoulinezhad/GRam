@@ -6,6 +6,22 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.29] - 2026-12-08
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **A walk no longer ticks.** Starting Weird walking used to loop a quiet clicking sound to keep the page awake, which iOS ignored anyway, and which could stop music you were playing. The site's alerts replace it.
+
+### Removed
+
+- **Leftover code.** Scheduling for a browser feature that never shipped, a second clock formatter, wheel and date helpers nothing called, and two packages (`expo-device`, `expo-localization`) nothing imported.
+
+### Fixed
+
+- **The roadmap no longer says nothing is ever transmitted.** Walk alerts pass through the site, encrypted.
+
 ## [1.10.28] - 2026-12-08
 
 Storage schema **v8**, unchanged.

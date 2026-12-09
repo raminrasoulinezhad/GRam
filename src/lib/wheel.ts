@@ -12,25 +12,6 @@ export const ITEM_HEIGHT = 40;
 /** How many rows are visible. Odd, so there is a middle one to sit under the marker. */
 export const VISIBLE_ITEMS = 5;
 
-export const WHEEL_HEIGHT = ITEM_HEIGHT * VISIBLE_ITEMS;
-
-/**
- * Blank space above and below the list, so the first and last values can reach the middle.
- * Without it a wheel can select everything except its own ends.
- */
-export const WHEEL_PADDING = ((VISIBLE_ITEMS - 1) / 2) * ITEM_HEIGHT;
-
-/** Which index sits under the marker at this scroll offset. Clamped, so overscroll is harmless. */
-export function indexAt(offsetY: number, count: number): number {
-  if (count <= 0) return 0;
-  return Math.min(count - 1, Math.max(0, Math.round(offsetY / ITEM_HEIGHT)));
-}
-
-/** Where to scroll to put `index` under the marker. */
-export function offsetFor(index: number): number {
-  return Math.max(0, index) * ITEM_HEIGHT;
-}
-
 /**
  * Builds an inclusive range of values.
  *

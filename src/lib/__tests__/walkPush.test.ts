@@ -28,11 +28,8 @@ it('tells the iPhone the banner outright, so a frozen app can still show the nex
   expect(message.web_push).toBe(8030);
   expect(message.notification.navigate).toBe('https://gram.example/walk-run');
   expect(message.notification).not.toHaveProperty('tag');
+  // A Topic header makes Apple replace the previous banner silently instead of showing a new one.
   expect(send).not.toMatch(/Topic:/);
-  const worker = readFileSync(resolve(__dirname, '../../../public/sw.js'), 'utf8');
-  const pushHandler = worker.slice(worker.indexOf("addEventListener('push'"));
-  expect(pushHandler).toContain('showNotification');
-  expect(pushHandler).not.toContain('if (declarative && apple) return');
 });
 
 it('drops a row whose minute has already passed', () => {

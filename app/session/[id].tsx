@@ -484,7 +484,7 @@ function ElapsedClock({ startedAt, endedAt }: { startedAt: number; endedAt: numb
   }, [endedAt]);
   return (
     <Text style={s.clock} testID="session-clock" accessibilityLabel="Workout time">
-      {formatClock((endedAt ?? now) - startedAt)}
+      {formatClock(((endedAt ?? now) - startedAt) / 1000)}
     </Text>
   );
 }

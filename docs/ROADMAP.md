@@ -79,8 +79,10 @@ including the ones the upstream dataset was missing.
   project owns would close the question outright. A content problem rather than an engineering
   one, which is why it has stayed here.
 - **Custom exercises** the user defines themselves.
-- **Backend and sync**, only if the app needs to leave one device. Everything today is local,
-  which is a feature: no account, no server, nothing transmitted.
+- **Backend and sync**, only if the app needs to leave one device. Plans and workouts are
+  local today, which is a feature: no account, and nothing of your training is uploaded. The one
+  server use is Weird walking's alerts, which pass through it encrypted
+  ([DISTRIBUTION.md](DISTRIBUTION.md#background-alerts-for-weird-walking)).
 - **SQLite** if the JSON blob ever becomes a bottleneck. All reads already go through selectors
   in `src/store`, so the swap stays contained there.
 

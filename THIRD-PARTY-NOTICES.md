@@ -104,9 +104,7 @@ notice be included in distributions, which is what this section is for.
 | expo | 57.0.9 | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
 | expo-asset | 57.0.8 | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
 | expo-constants | 57.0.8 | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
-| expo-device | 57.0.1 | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
 | expo-linking | 57.0.4 | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
-| expo-localization | 57.0.1 | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
 | expo-router | 57.0.9 | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
 | expo-status-bar | 57.0.1 | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |
 | expo-updates | 57.0.11 | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) |

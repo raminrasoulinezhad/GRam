@@ -2,7 +2,6 @@ import {
   formatClock,
   formatDuration,
   formatSet,
-  formatSets,
   fromDisplayWeight,
   relativeTime,
   titleCase,
@@ -27,24 +26,6 @@ describe('weight conversion', () => {
     for (const kg of [2.5, 20, 60, 102.5, 250]) {
       expect(fromDisplayWeight(toDisplayWeight(kg, 'lb'), 'lb')).toBeCloseTo(kg, 1);
     }
-  });
-});
-
-describe('formatSets', () => {
-  it('leaves a whole count alone rather than adding a decimal', () => {
-    expect(formatSets(0)).toBe('0');
-    expect(formatSets(3)).toBe('3');
-  });
-
-  it('keeps the halves an assisting muscle earns', () => {
-    expect(formatSets(0.5)).toBe('0.5');
-    expect(formatSets(4.5)).toBe('4.5');
-  });
-
-  it('snaps floating-point drift to the nearest half', () => {
-    // 0.5 x 3 summed one at a time is exact, but a decayed or averaged figure need not be.
-    expect(formatSets(1.4999999999)).toBe('1.5');
-    expect(formatSets(2.0000000001)).toBe('2');
   });
 });
 
@@ -113,13 +94,13 @@ describe('relativeTime', () => {
 describe('formatClock', () => {
   it.each([
     [0, '00:00'],
-    [999, '00:00'],
-    [65_000, '01:05'],
-    [59 * 60_000 + 59_000, '59:59'],
-    [3600_000 + 4 * 60_000 + 7_000, '1:04:07'],
-    [-5_000, '00:00'],
-  ])('formats %sms', (ms, expected) => {
-    expect(formatClock(ms)).toBe(expected);
+    [0.9, '00:00'],
+    [65, '01:05'],
+    [59 * 60 + 59, '59:59'],
+    [3600 + 4 * 60 + 7, '1:04:07'],
+    [-5, '00:00'],
+  ])('formats %ss', (sec, expected) => {
+    expect(formatClock(sec)).toBe(expected);
   });
 });
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "GRam",
     "slug": "fitram",
-    "version": "1.10.28",
+    "version": "1.10.29",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "gram",
@@ -31,8 +31,7 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
-      "expo-asset",
-      "expo-localization"
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true

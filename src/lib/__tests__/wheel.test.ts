@@ -1,48 +1,7 @@
-import {
-  indexAt,
-  ITEM_HEIGHT,
-  nearestIndex,
-  offsetFor,
-  range,
-  VISIBLE_ITEMS,
-  WHEEL_PADDING,
-} from '@/lib/wheel';
+import { nearestIndex, range, VISIBLE_ITEMS } from '@/lib/wheel';
 
-describe('turning a scroll offset into a selection', () => {
-  it('reads the row under the marker', () => {
-    expect(indexAt(0, 10)).toBe(0);
-    expect(indexAt(ITEM_HEIGHT * 3, 10)).toBe(3);
-  });
-
-  it('rounds to the nearest row rather than truncating', () => {
-    // Truncation would make the wheel feel like it lags a row behind the one under the line.
-    expect(indexAt(ITEM_HEIGHT * 2.6, 10)).toBe(3);
-    expect(indexAt(ITEM_HEIGHT * 2.4, 10)).toBe(2);
-  });
-
-  it('cannot be pushed past either end by an overscroll', () => {
-    // A rubber-band fling reports offsets outside the list, and an unclamped read would select
-    // an index that does not exist.
-    expect(indexAt(-500, 10)).toBe(0);
-    expect(indexAt(ITEM_HEIGHT * 999, 10)).toBe(9);
-  });
-
-  it('survives an empty list', () => {
-    expect(indexAt(120, 0)).toBe(0);
-  });
-
-  it('round-trips with the offset it came from', () => {
-    for (const i of [0, 1, 7, 40]) expect(indexAt(offsetFor(i), 100)).toBe(i);
-  });
-});
-
-describe('the padding that lets the ends be chosen', () => {
-  it('is half the wheel, so the first and last rows can reach the middle', () => {
-    // Without it a wheel can select everything except its own two ends.
-    expect(WHEEL_PADDING).toBe(((VISIBLE_ITEMS - 1) / 2) * ITEM_HEIGHT);
-  });
-
-  it('shows an odd number of rows, so one of them is the middle', () => {
+describe('the visible rows', () => {
+  it('are an odd number, so one of them is the middle', () => {
     expect(VISIBLE_ITEMS % 2).toBe(1);
   });
 });

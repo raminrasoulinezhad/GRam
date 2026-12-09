@@ -1,4 +1,4 @@
-import { getExercise, RECOMMENDED, type Muscle } from '@/catalog';
+import { getExercise, type Muscle } from '@/catalog';
 import { WEEKDAY_LABEL, type Plan } from '@/store/types';
 
 /**
@@ -156,17 +156,6 @@ export function reviewWeek(plans: Plan[], ignored: readonly string[] = []): Week
     // A structural gap cannot be dismissed, so it keeps the week unbalanced on its own.
     balanced: tooFewDays === null && issues.length === 0,
   };
-}
-
-/**
- * The exercise to offer when fixing a gap: the top recommendation for the group's first muscle.
- *
- * Reusing the recommendation list rather than keeping a second one means the fix button and the
- * search agree about what the best chest exercise is, and both get revisited on the same
- * schedule - see src/catalog/recommended.ts.
- */
-export function suggestionFor(group: TrainingGroup): string {
-  return RECOMMENDED[GROUP_MUSCLES[group][0]][0];
 }
 
 /** Plans that do not yet train this group - the ones where adding the fix actually helps. */

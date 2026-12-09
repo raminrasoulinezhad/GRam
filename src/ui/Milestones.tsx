@@ -5,7 +5,7 @@ import {
   CATEGORY_LABEL,
   allProgress,
   formatMilestoneValue,
-  milestoneId,
+  reachedMilestones,
   type MilestoneCategory,
   type MilestoneProgress,
 } from '@/analytics/milestones';
@@ -164,21 +164,11 @@ export function MilestoneCelebration() {
   const seen = useStore((s) => s.celebratedMilestones);
   const markSeen = useStore((s) => s.markMilestonesSeen);
 
-  const progress = useMemo(
-    () => allProgress(completedSessions(allSessions), profile),
+  const reached = useMemo(
+    () => reachedMilestones(completedSessions(allSessions), profile),
     [allSessions, profile],
   );
-
-  const fresh = useMemo(() => {
-    const out: { category: MilestoneCategory; tier: number; id: string; level: number }[] = [];
-    for (const p of progress) {
-      for (let i = 0; i < p.level; i++) {
-        const id = milestoneId(p.category, p.tiers[i]);
-        if (!seen.includes(id)) out.push({ category: p.category, tier: p.tiers[i], id, level: i + 1 });
-      }
-    }
-    return out;
-  }, [progress, seen]);
+  const fresh = useMemo(() => reached.filter((m) => !seen.includes(m.id)), [reached, seen]);
 
   if (fresh.length === 0) return null;
 

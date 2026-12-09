@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { renderScreen } from '@/test-utils';
+import { renderScreen, suggestionFor } from '@/test-utils';
 import { useStore } from '@/store/useStore';
-import { TRAINING_GROUPS, suggestionFor } from '@/analytics/balance';
+import { TRAINING_GROUPS } from '@/analytics/balance';
 import type { Weekday } from '@/store/types';
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };

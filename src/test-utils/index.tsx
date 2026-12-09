@@ -1,5 +1,7 @@
 import { render as rtlRender, screen, fireEvent } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
+import { GROUP_MUSCLES, type TrainingGroup } from '@/analytics/balance';
+import { RECOMMENDED } from '@/catalog';
 import { ConfirmProvider } from '@/ui/confirm';
 
 /**
@@ -28,4 +30,9 @@ export async function typeConfirmation(text: string) {
 /** True when a confirmation dialog is currently on screen. */
 export function dialogOpen() {
   return screen.queryByTestId('confirm-ok') !== null;
+}
+
+/** The first recommended exercise for a group's first muscle: the pick the week review offers first. */
+export function suggestionFor(group: TrainingGroup): string {
+  return RECOMMENDED[GROUP_MUSCLES[group][0]][0];
 }

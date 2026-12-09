@@ -39,7 +39,6 @@ const MONTHS = [
   'December',
 ] as const;
 
-export const MONTH_NAMES: readonly string[] = MONTHS;
 export const MONTH_SHORT: readonly string[] = MONTHS.map((m) => m.slice(0, 3));
 
 /**

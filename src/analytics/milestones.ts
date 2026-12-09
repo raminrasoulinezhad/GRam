@@ -148,11 +148,11 @@ export function milestoneId(category: MilestoneCategory, tier: number): string {
 export function reachedMilestones(
   sessions: Session[],
   profile: Profile,
-): { category: MilestoneCategory; tier: number; id: string }[] {
-  const out: { category: MilestoneCategory; tier: number; id: string }[] = [];
+): { category: MilestoneCategory; tier: number; id: string; level: number }[] {
+  const out: { category: MilestoneCategory; tier: number; id: string; level: number }[] = [];
   for (const p of allProgress(sessions, profile)) {
     for (let i = 0; i < p.level; i++) {
-      out.push({ category: p.category, tier: p.tiers[i], id: milestoneId(p.category, p.tiers[i]) });
+      out.push({ category: p.category, tier: p.tiers[i], id: milestoneId(p.category, p.tiers[i]), level: i + 1 });
     }
   }
   return out;

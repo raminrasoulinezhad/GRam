@@ -1,5 +1,6 @@
 import { router, type Href } from 'expo-router';
-import { askWalkNotifications, holdWalkAlive, releaseWalkAlive } from '@/lib/walkCue';
+import { primeBeep } from '@/lib/beep';
+import { askWalkNotifications } from '@/lib/walkCue';
 import { prepareWalkPush, publishWalkPush } from '@/lib/walkPush';
 import { walkMinutes } from '@/lib/walk';
 import { useStore } from '@/store/useStore';
@@ -20,9 +21,9 @@ export function useStartWalk(): () => Promise<void> {
 
   return async () => {
     if (active) {
-      // Same tap that brings the walk back. The loop and the push subscription both have
-      // to start here, in the gesture, or the phone will not deliver a later row.
-      holdWalkAlive();
+      // Same tap that brings the walk back. The sound and the push subscription both have
+      // to start here, in the gesture, or the phone will not allow them later.
+      primeBeep();
       const live = active;
       void prepareWalkPush().then((subscription) => {
         if (subscription) return publishWalkPush(subscription, live.parts, live.startedAt);
@@ -32,8 +33,8 @@ export function useStartWalk(): () => Promise<void> {
     }
     if (!walk || walk.parts.length === 0) return;
     const minutes = walkMinutes(walk.parts);
-    // Before the dialog awaits. play() and subscribe() only count if they happen on the tap itself.
-    holdWalkAlive();
+    // Before the dialog awaits. Sound and subscribe() only count if they happen on the tap itself.
+    primeBeep();
     const pushReady = prepareWalkPush();
     const ok = await confirm({
       title: 'Set the treadmill first',
@@ -41,10 +42,7 @@ export function useStartWalk(): () => Promise<void> {
       confirmLabel: 'The treadmill is set',
       cancelLabel: 'Not yet',
     });
-    if (!ok) {
-      releaseWalkAlive();
-      return;
-    }
+    if (!ok) return;
     askWalkNotifications();
     startWalk();
     const started = useStore.getState().activeWalk;

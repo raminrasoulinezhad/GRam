@@ -11,17 +11,6 @@ export function fromDisplayWeight(value: number, unit: 'kg' | 'lb'): number {
   return unit === 'kg' ? value : Math.round(value * KG_PER_LB * 100) / 100;
 }
 
-/**
- * An effective-set count, as short as it can honestly be: "3", "1.5".
- *
- * Halves are real - an assisting muscle earns half a set - so they are shown rather than
- * rounded away, but a whole number never picks up a pointless ".0".
- */
-export function formatSets(value: number): string {
-  const rounded = Math.round(value * 2) / 2;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-}
-
 /** "1:30" for 90s, "45s" under a minute, "1:02:00" past an hour. */
 export function formatDuration(totalSec: number): string {
   const s = Math.max(0, Math.round(totalSec));
@@ -124,9 +113,9 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-/** A running clock: "04:07", and "1:04:07" once it passes an hour. Never negative. */
-export function formatClock(ms: number): string {
-  const total = Math.floor(Math.max(0, ms) / 1000);
+/** A running clock in seconds: "04:07", and "1:04:07" once it passes an hour. Never negative. */
+export function formatClock(seconds: number): string {
+  const total = Math.floor(Math.max(0, seconds));
   const h = Math.floor(total / 3600);
   const mmss = `${pad2(Math.floor((total % 3600) / 60))}:${pad2(total % 60)}`;
   return h > 0 ? `${h}:${mmss}` : mmss;

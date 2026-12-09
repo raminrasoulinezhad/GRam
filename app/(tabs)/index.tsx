@@ -11,7 +11,8 @@ import { resumableSession, useStore } from '@/store/useStore';
 import { Body, Button, Card, Chip, Dim, Empty, Screen } from '@/ui/components';
 import { WeekReview } from '@/ui/WeekReview';
 import { useStartWalk } from '@/ui/useStartWalk';
-import { formatClock, formatIncline, formatSpeed, partSpan, walkMinutes, walkSeconds } from '@/lib/walk';
+import { formatClock } from '@/lib/format';
+import { formatIncline, formatSpeed, partSpan, walkMinutes, walkSeconds } from '@/lib/walk';
 import { theme } from '@/ui/theme';
 
 export default function PlansScreen() {

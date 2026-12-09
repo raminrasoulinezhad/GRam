@@ -1,6 +1,6 @@
 {
   "name": "gram",
-  "version": "1.10.28",
+  "version": "1.10.29",
   "private": true,
   "license": "Apache-2.0",
   "description": "A strength-training tracker that plans your sets and maps which muscles you have actually trained.",
@@ -31,9 +31,7 @@
     "expo": "~57.0.9",
     "expo-asset": "~57.0.8",
     "expo-constants": "~57.0.8",
-    "expo-device": "~57.0.1",
     "expo-linking": "~57.0.4",
-    "expo-localization": "~57.0.1",
     "expo-router": "~57.0.9",
     "expo-status-bar": "~57.0.1",
     "expo-updates": "~57.0.11",

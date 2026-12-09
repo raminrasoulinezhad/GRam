@@ -3,15 +3,7 @@ import { useStore } from '@/store/useStore';
 import { useWalkRun } from '@/ui/useWalkRun';
 import { postWalkCue } from '@/lib/walkCue';
 
-jest.mock('@/lib/walkCue', () => ({
-  postWalkCue: jest.fn(),
-  holdWalkAlive: jest.fn(),
-  releaseWalkAlive: jest.fn(),
-  armWalkCues: jest.fn(),
-  cancelWalkCues: jest.fn(),
-  cueCoveredByOs: () => false,
-  onWalkTick: () => () => undefined,
-}));
+jest.mock('@/lib/walkCue', () => ({ postWalkCue: jest.fn() }));
 
 const store = () => useStore.getState();
 const cue = postWalkCue as jest.Mock;

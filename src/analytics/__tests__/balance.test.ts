@@ -4,11 +4,11 @@ import {
   TRAINING_GROUPS,
   plansMissing,
   reviewWeek,
-  suggestionFor,
   type TrainingGroup,
 } from '@/analytics/balance';
 import { RECOMMENDED, getExercise } from '@/catalog';
 import type { Plan, Weekday } from '@/store/types';
+import { suggestionFor } from '@/test-utils';
 
 let seq = 0;
 function plan(day: Weekday, exerciseIds: string[]): Plan {
