@@ -10,6 +10,7 @@ import { MilestoneCelebration } from '@/ui/Milestones';
 import { OpenInBrowser } from '@/ui/OpenInBrowser';
 import { Splash } from '@/ui/Splash';
 import { useAutoBackup } from '@/ui/useAutoBackup';
+import { useDropboxBackup } from '@/ui/useDropboxBackup';
 import { useSessionRecovery } from '@/ui/useSessionRecovery';
 import { useVersionLog } from '@/ui/useVersionLog';
 import { WhatsNew } from '@/ui/WhatsNew';
@@ -21,6 +22,7 @@ import { theme } from '@/ui/theme';
 export default function RootLayout() {
   // At the root so the backup file tracks the data, not whichever screen happens to be open.
   useAutoBackup();
+  useDropboxBackup();
   // Keeps the layout inside the space the on-screen keyboard leaves.
   useViewportHeight();
   // Records which builds this device has run, for Profile > About.

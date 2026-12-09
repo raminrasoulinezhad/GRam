@@ -38,6 +38,7 @@ import { formatDate } from '@/lib/format';
 import { canPickFile, copyText, exportText, pickTextFile } from '@/lib/transfer';
 import { Body, Button, Card, Dim, H2 } from './components';
 import { useConfirm } from './confirm';
+import { DropboxBackup } from './DropboxBackup';
 import { theme } from './theme';
 
 /**
@@ -384,8 +385,8 @@ export function BackupCard() {
                 time and it replaces the previous one instead of piling up beside it.
                 {'\n\n'}
                 It cannot write itself: Safari gives no web app standing permission to a file on
-                your device, so each save needs your tap. GRam will tell you above when there is
-                enough new training to be worth one.
+                your device, so each save needs your tap - unless you connect Dropbox below. GRam
+                will tell you above when there is enough new training to be worth one.
               </Dim>
             </>
           ) : backupRecord.autoExport ? (
@@ -431,6 +432,8 @@ export function BackupCard() {
             </>
           )}
         </View>
+
+        <DropboxBackup />
 
         {/*
          * The reason this feature exists, spelled out where someone about to delete their app
