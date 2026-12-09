@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { renderScreen } from '@/test-utils';
+import { cancelDialog, confirmDialog, renderScreen } from '@/test-utils';
 import { useStore } from '@/store/useStore';
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
@@ -149,5 +149,34 @@ describe('Weird walking in the log', () => {
     };
     walk(screen.toJSON());
     expect(text[text.indexOf('workouts') - 1]).toBe('3');
+  });
+});
+
+describe('deleting a walk', () => {
+  const walk = {
+    id: 'w1',
+    startedAt: Date.now() - 3_600_000,
+    endedAt: Date.now() - 1_800_000,
+    parts: [{ id: 'p1', minutes: 30, incline: 4, speedMph: 3 }],
+  };
+
+  it('asks first, then removes it from the log', async () => {
+    useStore.setState({ walkLog: [walk] });
+    await renderScreen(<HistoryScreen />);
+
+    await fireEvent.press(screen.getByTestId('walk-delete-w1'));
+    await confirmDialog();
+
+    expect(store().walkLog).toEqual([]);
+  });
+
+  it('keeps it when the question is turned down', async () => {
+    useStore.setState({ walkLog: [walk] });
+    await renderScreen(<HistoryScreen />);
+
+    await fireEvent.press(screen.getByTestId('walk-delete-w1'));
+    await cancelDialog();
+
+    expect(store().walkLog).toHaveLength(1);
   });
 });

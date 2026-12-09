@@ -8,6 +8,7 @@ import { formatDate, formatDuration, formatTime, relativeTime, toDisplayWeight }
 import { formatIncline, formatSpeed, partSpan, walkMinutes } from '@/lib/walk';
 import { completedSessions, liveSessions, selectSessions, useStore } from '@/store/useStore';
 import { Card, Dim, Empty, H2, Screen } from '@/ui/components';
+import { useConfirm } from '@/ui/confirm';
 import { MilestonesCard } from '@/ui/Milestones';
 import { theme } from '@/ui/theme';
 
@@ -15,6 +16,19 @@ export default function HistoryScreen() {
   const allSessions = useStore(selectSessions);
   const unit = useStore((s) => s.settings.unit);
   const walks = useStore((s) => s.walkLog);
+  const discardWalk = useStore((s) => s.discardWalk);
+  const confirm = useConfirm();
+
+  // The same question a workout asks before it goes, on the card: a walk has no page of its own.
+  async function deleteWalk(walkId: string) {
+    const ok = await confirm({
+      title: 'Delete walk?',
+      message: 'This removes it from your log.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    });
+    if (ok) discardWalk(walkId);
+  }
 
   const sessions = useMemo(() => completedSessions(allSessions), [allSessions]);
 
@@ -110,11 +124,24 @@ export default function HistoryScreen() {
               if (walk) {
                 return (
                   <Card key={walk.id} testID={`walk-log-${walk.id}`}>
-                    <Text style={s.name}>Weird walking</Text>
-                    <Dim>
-                      {formatDate(walk.startedAt)} at {formatTime(walk.startedAt)} ·{' '}
-                      {formatDuration(Math.round((walk.endedAt - walk.startedAt) / 1000))}
-                    </Dim>
+                    <View style={s.header}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.name}>Weird walking</Text>
+                        <Dim>
+                          {formatDate(walk.startedAt)} at {formatTime(walk.startedAt)} ·{' '}
+                          {formatDuration(Math.round((walk.endedAt - walk.startedAt) / 1000))}
+                        </Dim>
+                      </View>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Delete walk"
+                        hitSlop={12}
+                        onPress={() => void deleteWalk(walk.id)}
+                        testID={`walk-delete-${walk.id}`}
+                      >
+                        <Ionicons name="trash-outline" size={20} color={theme.color.textFaint} />
+                      </Pressable>
+                    </View>
                     <Dim style={{ marginTop: theme.space(1) }} numberOfLines={2}>
                       {walkMinutes(walk.parts)} min ·{' '}
                       {walk.parts

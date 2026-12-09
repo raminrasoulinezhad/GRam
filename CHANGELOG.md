@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.38] - 2026-12-09
+
+Storage schema **v8**, unchanged.
+
+### Added
+
+- **A Weird walking entry in History can be deleted**, from a bin button on its card, after the same "Delete?" question a workout asks.
+
 ## [1.10.37] - 2026-12-09
 
 Storage schema **v8**, unchanged.

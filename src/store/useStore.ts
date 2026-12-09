@@ -121,6 +121,8 @@ type Actions = {
   startWalk: () => void;
   /** Stops the clock and keeps the walk in the log. */
   finishWalk: () => void;
+  /** Removes a finished walk from the log. */
+  discardWalk: (walkId: string) => void;
 
   // --- sessions ---
   startSession: (planId: string) => string | null;
@@ -469,6 +471,8 @@ export const useStore = create<State & Actions>()(
         if (!live) return;
         set({ activeWalk: null, walkLog: [{ ...live, endedAt: Date.now() }, ...get().walkLog] });
       },
+
+      discardWalk: (walkId) => set((s) => ({ walkLog: s.walkLog.filter((w) => w.id !== walkId) })),
 
       // ------------------------------------------------------------- sessions
       /**
