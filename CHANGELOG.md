@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.37] - 2026-12-09
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **Deploys fail no more on Netlify's secret scan.** A walk-scheduler test held the QStash region address, which is also the value of the secret `QSTASH_URL` variable, so the scan refused to publish 1.10.36. The test uses a made-up address of the same shape.
+
 ## [1.10.36] - 2026-12-09
 
 Storage schema **v8**, unchanged.

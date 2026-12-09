@@ -191,8 +191,9 @@ describe('a QSTASH_URL holding something else', () => {
   });
 
   it('never echoes the address when QStash cannot be reached', async () => {
-    process.env.QSTASH_URL = 'https://qstash-us-east-1.upstash.io';
-    qstash.mockRejectedValue(new TypeError('Failed to parse URL from https://qstash-us-east-1.upstash.io/v2/...'));
+    // Not the real region address: Netlify's secret scan fails the build on any copy of QSTASH_URL.
+    process.env.QSTASH_URL = 'https://qstash.example';
+    qstash.mockRejectedValue(new TypeError('Failed to parse URL from https://qstash.example/v2/...'));
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const res = await post({ id: id('a'), endpoint: 'https://push.example/x', cues: [cue(Date.now() + 60_000)] });
     expect(res.status).toBe(502);
