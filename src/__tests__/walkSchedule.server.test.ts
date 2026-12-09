@@ -1,6 +1,7 @@
 /**
- * The walk scheduler on the site: what it accepts, and that walks from different people do not
- * touch each other. The blob store is an in-memory stand-in.
+ * The walk's two functions on the site: walk-schedule accepts a walk and queues each row with
+ * QStash; walk-deliver sends one row when QStash calls back. Walks from different people must
+ * not touch each other. The blob store is an in-memory stand-in and fetch is QStash.
  */
 const mockBlobs = new Map<string, unknown>();
 jest.mock('@netlify/blobs', () => ({
@@ -23,16 +24,27 @@ const cue = (at: number) => ({ at, tag: 'gram-walk-1', payload: 'AbC-_9' });
 const post = (body: unknown) =>
   schedule({ method: 'POST', json: async () => body }) as Promise<Response>;
 
+const mockSend = jest.fn();
+jest.mock('../../netlify/functions/pushSend.mjs', () => ({
+  sendWalkPush: (...args: unknown[]) => mockSend(...args),
+}));
+
 const realFetch = global.fetch;
+const qstash = jest.fn();
 beforeEach(() => {
   mockBlobs.clear();
+  mockSend.mockReset();
+  qstash.mockReset().mockResolvedValue({ ok: true, status: 200 });
   process.env.WALK_VAPID_PRIVATE_KEY = 'set';
-  delete process.env.URL;
-  global.fetch = jest.fn() as unknown as typeof fetch;
+  process.env.QSTASH_TOKEN = 'qs-token';
+  process.env.URL = 'https://gram.example';
+  global.fetch = qstash as unknown as typeof fetch;
 });
 afterAll(() => {
   global.fetch = realFetch;
   delete process.env.WALK_VAPID_PRIVATE_KEY;
+  delete process.env.QSTASH_TOKEN;
+  delete process.env.URL;
 });
 
 it('keeps a walk: the push address and the encrypted rows, nothing else', async () => {
@@ -43,7 +55,7 @@ it('keeps a walk: the push address and the encrypted rows, nothing else', async 
   expect(Object.keys(saved.cues[0]).sort()).toEqual(['at', 'payload', 'tag']);
 });
 
-it('refuses a row more than six hours out, so nothing stays awake for it', async () => {
+it('refuses a row more than six hours out, the longest walk the editor builds', async () => {
   const res = await post({ id: id('a'), endpoint: 'https://push.example/x', cues: [cue(Date.now() + 7 * 3600_000)] });
   expect(res.status).toBe(400);
   expect(mockBlobs.size).toBe(0);
@@ -68,21 +80,95 @@ it("runs two people's walks side by side, and will not let one overwrite the oth
   expect((mockBlobs.get(id('a')) as { endpoint: string }).endpoint).toBe('https://push.example/a');
 });
 
-describe('the background sender', () => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const sender = require('../../netlify/functions/walk-schedule-background.mjs').default;
-  const run = (walkId: string) => sender({ json: async () => ({ id: walkId }) });
+it('queues each row with QStash for its own second, naming only the walk and the row', async () => {
+  const at = Date.now() + 60_500;
+  const res = await post({ id: id('a'), endpoint: 'https://push.example/x', cues: [cue(at)] });
+  expect(res.status).toBe(200);
+  expect(qstash).toHaveBeenCalledTimes(1);
+  const [url, init] = qstash.mock.calls[0];
+  expect(url).toBe('https://qstash.upstash.io/v2/publish/https://gram.example/.netlify/functions/walk-deliver');
+  expect(init.headers.authorization).toBe('Bearer qs-token');
+  expect(init.headers['upstash-not-before']).toBe(String(Math.ceil(at / 1000)));
+  // The ciphertext stays on Netlify; QStash only ever sees the ids.
+  expect(JSON.parse(init.body)).toEqual({ id: id('a'), tag: 'gram-walk-1' });
+});
 
-  it('deletes a finished walk instead of keeping it', async () => {
-    mockBlobs.set(id('c'), { endpoint: 'https://push.example/x', cancelled: false, cues: [{ ...cue(Date.now() - 1000), sent: true }] });
-    await run(id('c'));
-    expect(mockBlobs.has(id('c'))).toBe(false);
+it('says so when QStash is not set up, instead of pretending the rows are queued', async () => {
+  delete process.env.QSTASH_TOKEN;
+  const res = await post({ id: id('a'), endpoint: 'https://push.example/x', cues: [cue(Date.now() + 60_000)] });
+  expect(res.status).toBe(503);
+});
+
+it('reports a QStash failure, and cancels whatever it did queue', async () => {
+  qstash.mockResolvedValue({ ok: false, status: 401 });
+  const res = await post({ id: id('a'), endpoint: 'https://push.example/x', cues: [cue(Date.now() + 60_000)] });
+  expect(res.status).toBe(502);
+  expect((mockBlobs.get(id('a')) as { cancelled: boolean }).cancelled).toBe(true);
+});
+
+describe('delivering a row when QStash calls', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const deliver = require('../../netlify/functions/walk-deliver.mjs').default;
+  const call = (walkId: string, tag: string) =>
+    deliver({ json: async () => ({ id: walkId, tag }) }) as Promise<Response>;
+  const row = (tag: string, at: number) => ({ at, tag, payload: `p-${tag}` });
+  const keep = (walkId: string, cues: object[], extra = {}) =>
+    mockBlobs.set(walkId, { endpoint: 'https://push.example/x', cancelled: false, cues, ...extra });
+
+  it("sends the row it was called for, to that walk's phone", async () => {
+    mockSend.mockResolvedValue(201);
+    keep(id('a'), [row('r1', Date.now()), row('r2', Date.now() + 60_000)]);
+    expect((await call(id('a'), 'r1')).status).toBe(200);
+    expect(mockSend).toHaveBeenCalledWith('https://push.example/x', 'p-r1');
+    expect(mockBlobs.has(id('a'))).toBe(true);
   });
 
-  it('deletes a cancelled walk without sending its later rows', async () => {
-    mockBlobs.set(id('d'), { endpoint: 'https://push.example/x', cancelled: true, cues: [cue(Date.now() + 10 * 60_000)] });
-    await run(id('d'));
-    expect(mockBlobs.has(id('d'))).toBe(false);
-    expect(global.fetch).not.toHaveBeenCalled();
+  it('forgets the walk once its last row comes through', async () => {
+    mockSend.mockResolvedValue(201);
+    keep(id('a'), [row('r1', Date.now() - 60_000), row('r2', Date.now())]);
+    await call(id('a'), 'r2');
+    expect(mockBlobs.has(id('a'))).toBe(false);
+  });
+
+  it('asks QStash to retry a send that failed', async () => {
+    mockSend.mockResolvedValue(500);
+    keep(id('a'), [row('r1', Date.now())]);
+    expect((await call(id('a'), 'r1')).status).toBe(502);
+    expect(mockBlobs.has(id('a'))).toBe(true);
+  });
+
+  it('stops the walk when the phone has unsubscribed', async () => {
+    mockSend.mockResolvedValue(410);
+    keep(id('a'), [row('r1', Date.now()), row('r2', Date.now() + 60_000)]);
+    expect((await call(id('a'), 'r1')).status).toBe(200);
+    expect((mockBlobs.get(id('a')) as { cancelled: boolean }).cancelled).toBe(true);
+  });
+
+  it('drops rows after a finish, but not the one whose minute had just arrived', async () => {
+    mockSend.mockResolvedValue(201);
+    const now = Date.now();
+    keep(id('a'), [row('r1', now - 5000), row('r2', now - 1000)], { cancelled: true, cancelledAt: now - 20_000 });
+    await call(id('a'), 'r1');
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    await call(id('a'), 'r2');
+    expect(mockSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a row QStash delivered too late to be useful', async () => {
+    keep(id('a'), [row('r1', Date.now() - 3 * 60_000)]);
+    await call(id('a'), 'r1');
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it('will not send a row early, whoever is calling', async () => {
+    keep(id('a'), [row('r1', Date.now() + 10 * 60_000)]);
+    await call(id('a'), 'r1');
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(mockBlobs.has(id('a'))).toBe(true);
+  });
+
+  it('does nothing for a walk it does not know', async () => {
+    expect((await call(id('f'), 'r1')).status).toBe(200);
+    expect(mockSend).not.toHaveBeenCalled();
   });
 });

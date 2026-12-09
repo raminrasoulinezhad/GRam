@@ -244,13 +244,14 @@ Normal updates, OTA or APK, never do.
 
 iOS freezes a home-screen web app as soon as another app is in front, so the page can't raise a walk's later rows. The site sends each one as a Web Push at its minute instead.
 
-**What leaves the phone, and what doesn't.** When a walk starts, the phone encrypts each row's text ("Set incline to 4 and speed to 3.0 mph") with its own push keys, using standard Web Push encryption (RFC 8291). Netlify receives a random walk id, the phone's push address and, for each row, a time and that ciphertext. The keys never leave the phone, so neither Netlify nor Apple's push service can read the rows. When the walk finishes or is cancelled, the site deletes the walk's record. A walk that never reaches its end, for example because the site's sender crashed, can leave its record behind.
+**What leaves the phone, and what doesn't.** When a walk starts, the phone encrypts each row's text ("Set incline to 4 and speed to 3.0 mph") with its own push keys, using standard Web Push encryption (RFC 8291). Netlify receives a random walk id, the phone's push address and, for each row, a time and that ciphertext. The keys never leave the phone, so neither Netlify nor Apple's push service can read the rows. [Upstash QStash](https://upstash.com/docs/qstash) holds one wake-up call per row, carrying only the walk id and the row's name; the ciphertext stays on Netlify. The site deletes the walk's record when its last row's time comes, sent or dropped, so a finished walk is gone by its planned end. A last row that fails twice can leave its record behind.
 
 **Limits that keep the cost bounded.** The site refuses rows more than six hours ahead, more than 64 rows, and payloads over Apple's 4 KB. Each walk has its own random id, so walks from different people run side by side and can't cancel or overwrite each other.
 
-**Cost.** One background function stays awake for the length of the walk, at Netlify's default 1 GB that's about 2.5 credits for a 30-minute walk. Nothing runs when nobody is walking.
+**Cost.** Nothing on Netlify waits through a walk. Scheduling takes about a second, and each row is one short call when QStash wakes it, so a 20-row walk is roughly 5 seconds of function time: at 10 credits per GB-hour, about 0.015 credits. Each row is one QStash message (two if it has to be retried), against the free plan's 1,000 a day.
 
 **Setup.**
 
+- **The `QSTASH_TOKEN` environment variable** in Netlify, from the Upstash console's QStash page. If that page shows a US-region URL, also set `QSTASH_URL` to it; the default is `https://qstash.upstash.io` (EU). Missing, a walk says background alerts are off.
 - **The `WALK_VAPID_PRIVATE_KEY` environment variable** in Netlify holds the private half of the public key in `src/lib/walkPush.ts` and `netlify/functions/pushSend.mjs`. If it is missing, a walk says so on its run screen.
 - **Sound and vibration:** iOS plays its standard notification sound and buzzes for a web push. A web app can't choose its own sound. Silent mode, a Focus, or turning off GRam's notifications in the iPhone Settings app mutes it.

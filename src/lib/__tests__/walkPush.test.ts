@@ -111,8 +111,8 @@ describe('telling the walk why rows will not arrive', () => {
   });
 });
 
-it('opens the cue store with strong reads, so a row just claimed is not skipped', () => {
-  for (const name of ['walk-schedule', 'walk-schedule-background']) {
+it('opens the cue store with strong reads, so a row sees a cancel made seconds before', () => {
+  for (const name of ['walk-schedule', 'walk-deliver']) {
     const source = readFileSync(resolve(__dirname, `../../../netlify/functions/${name}.mjs`), 'utf8');
     expect(source).toContain("consistency: 'strong'");
   }

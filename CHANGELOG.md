@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.31] - 2026-12-08
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **Weird walking's background alerts are scheduled with Upstash QStash.** Before, a Netlify background function stayed awake for the whole walk, which cost about 10 credits an hour. Now QStash calls the new `walk-deliver` function at each row's second, so a walk costs a few seconds of function time. QStash sees only the walk id and row names; the encrypted rows stay on Netlify. This needs `QSTASH_TOKEN` (and `QSTASH_URL` for a US-region account) in Netlify's environment. `walk-schedule-background` and `deliverCues` are gone.
+
 ## [1.10.30] - 2026-12-08
 
 Storage schema **v8**, unchanged. Settings gain `holidayThemes` (on), filled in by the defaults, so no migration step.

@@ -1,8 +1,7 @@
 import { getStore } from '@netlify/blobs';
 
 const STORE = 'walk-cues';
-// Longer than any walk the editor can build. Rows further out are refused: the sender stays
-// awake until the last row, and that time is billed.
+// Longer than any walk the editor can build, and well inside QStash's 7-day limit.
 const MAX_AHEAD_MS = 6 * 60 * 60 * 1000;
 // Apple refuses push bodies over 4 KB. Base64url makes 4 KB about 5.5 K characters.
 const MAX_PAYLOAD_CHARS = 5600;
@@ -26,14 +25,35 @@ function validCue(cue, now) {
 }
 
 /**
- * Accepts a walk and hands the waiting to the background function.
+ * Hands one row to QStash, which calls walk-deliver at the row's second. Nothing on Netlify
+ * stays awake in between, so a walk costs a few seconds of function time, not its length.
+ */
+async function publish(id, cue) {
+  const base = process.env.QSTASH_URL || 'https://qstash.upstash.io';
+  const res = await fetch(`${base}/v2/publish/${siteUrl()}/.netlify/functions/walk-deliver`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${process.env.QSTASH_TOKEN}`,
+      'content-type': 'application/json',
+      // Seconds, rounded up: a row may be up to a second late, never early.
+      'upstash-not-before': String(Math.ceil(cue.at / 1000)),
+      // Each attempt counts against the free plan's daily messages; one retry is plenty.
+      'upstash-retries': '1',
+    },
+    body: JSON.stringify({ id, tag: cue.tag }),
+  });
+  if (!res.ok) throw new Error(`qstash ${res.status}`);
+}
+
+/**
+ * Accepts a walk and schedules each row with QStash.
  *
  * What arrives is the phone's push address and, for each row, a time and a message the phone
  * already encrypted to itself. The site never gets the keys, so it cannot read the rows.
  * Each walk has its own random id: walks from different people run side by side.
  *
- * The background function answers 202 before it has looked at anything, so the phone would
- * think the rows were scheduled even when the site has no key. This one answers for real.
+ * It answers for real: a missing key or token, or a QStash failure, reaches the walk screen as
+ * a "Background alerts are off" warning instead of rows that silently never come.
  */
 export default async (req) => {
   if (req.method !== 'POST') return new Response('method', { status: 405 });
@@ -46,16 +66,15 @@ export default async (req) => {
   const id = typeof body.id === 'string' && /^[a-f0-9]{32}$/.test(body.id) ? body.id : '';
   if (!id) return new Response('bad', { status: 400 });
 
-  // Strong: the delivery loop reads back what was just written. Eventual reads lag up to a
-  // minute, and a stale read made it skip the row it had just claimed.
+  // Strong: walk-deliver must see a cancel made seconds earlier. Eventual reads lag up to a minute.
   const store = getStore({ name: STORE, consistency: 'strong' });
   if (body.cancel === true) {
     const current = await store.get(id, { type: 'json' });
-    if (current) await store.setJSON(id, { ...current, cancelled: true });
+    if (current) await store.setJSON(id, { ...current, cancelled: true, cancelledAt: Date.now() });
     return new Response('cancelled');
   }
 
-  if (!process.env.WALK_VAPID_PRIVATE_KEY) {
+  if (!process.env.WALK_VAPID_PRIVATE_KEY || !process.env.QSTASH_TOKEN || !siteUrl()) {
     return new Response('unconfigured', { status: 503 });
   }
   let endpoint = '';
@@ -76,13 +95,12 @@ export default async (req) => {
   const { modified } = await store.setJSON(id, { endpoint, cues: clean, cancelled: false }, { onlyIfNew: true });
   if (!modified) return new Response('taken', { status: 409 });
 
-  const url = siteUrl();
-  if (url) {
-    await fetch(`${url}/.netlify/functions/walk-schedule-background`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ id }),
-    });
+  try {
+    await Promise.all(clean.map((cue) => publish(id, cue)));
+  } catch {
+    // Some rows may be queued already; marking the walk cancelled makes walk-deliver drop them.
+    await store.setJSON(id, { endpoint, cues: clean, cancelled: true, cancelledAt: 0 });
+    return new Response('server', { status: 502 });
   }
   return new Response('ok');
 };
