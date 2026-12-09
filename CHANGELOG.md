@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.33] - 2026-12-08
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **"Background alerts are off" now shows the site's own reason**, for example `502: QStash answered 401: ...` or `503: Missing in Netlify: QSTASH_TOKEN`, so a setup problem can be read off the phone. The function log has it too. Only setting names are shown, never their values.
+
 ## [1.10.32] - 2026-12-08
 
 Storage schema **v8**, unchanged.

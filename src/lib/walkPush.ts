@@ -56,8 +56,15 @@ let armed = false;
 export type WalkPushProblem = 'unsupported' | 'denied' | 'subscribe' | 'unconfigured' | 'server' | 'network';
 let problem: WalkPushProblem | null = null;
 
+let problemDetail = '';
+
 export function walkPushProblem(): WalkPushProblem | null {
   return problem;
+}
+
+/** What the site said when it turned the walk down, word for word, for working out why. */
+export function walkPushProblemDetail(): string {
+  return problem ? problemDetail : '';
 }
 
 export const WALK_PUSH_PROBLEM_TEXT: Record<WalkPushProblem, string> = {
@@ -65,7 +72,7 @@ export const WALK_PUSH_PROBLEM_TEXT: Record<WalkPushProblem, string> = {
     'This browser cannot get alerts in the background. On iPhone, open GRam from its Home Screen icon (iOS 16.4 or later).',
   denied: 'Notifications are off for GRam. Turn them on in the iPhone Settings app, under Notifications, then GRam.',
   subscribe: 'The phone did not let GRam sign up for background alerts. Finish the walk and start it again.',
-  unconfigured: 'The site has no push key, so it cannot send alerts.',
+  unconfigured: 'The site is missing a setting, so it cannot send alerts.',
   server: 'The site turned the walk down, so alerts only show while GRam is open.',
   network: 'Could not reach the site, so alerts only show while GRam is open.',
 };
@@ -200,9 +207,11 @@ export async function publishWalkPush(
       body: JSON.stringify({ id, endpoint: json.endpoint, cues }),
     });
     problem = response.ok ? null : response.status === 503 ? 'unconfigured' : 'server';
+    problemDetail = response.ok ? '' : `${response.status}: ${(await response.text().catch(() => '')).slice(0, 400)}`;
     armed = response.ok;
-  } catch {
+  } catch (error) {
     problem = 'network';
+    problemDetail = error instanceof Error ? error.message : String(error);
     armed = false;
   }
   return armed;

@@ -57,7 +57,7 @@ describe('telling the walk why rows will not arrive', () => {
     [400, 'server'],
   ])('names a %s from the site', async (status, problem) => {
     const { publishWalkPush, walkPushProblem, walkPushArmed } = jest.requireActual('@/lib/walkPush');
-    global.fetch = jest.fn().mockResolvedValue({ ok: false, status }) as unknown as typeof fetch;
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status, text: async () => 'why' }) as unknown as typeof fetch;
     expect(await publishWalkPush(sub, [part(10), part(5)], Date.now())).toBe(false);
     expect(walkPushArmed()).toBe(false);
     expect(walkPushProblem()).toBe(problem);

@@ -56,7 +56,9 @@ describe('a walk whose rows the site will not deliver', () => {
     const WalkRun = require('../../app/walk-run').default;
     const { publishWalkPush } = jest.requireActual('@/lib/walkPush');
     const realFetch = global.fetch;
-    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 503 }) as unknown as typeof fetch;
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue({ ok: false, status: 503, text: async () => 'Missing in Netlify: QSTASH_TOKEN' }) as unknown as typeof fetch;
     try {
       store().addWalk();
       store().startWalk();
@@ -73,7 +75,9 @@ describe('a walk whose rows the site will not deliver', () => {
       await publishWalkPush({ endpoint: 'https://p/x', keys }, walk.parts, walk.startedAt);
       await renderScreen(<WalkRun />);
       expect(screen.getByTestId('walk-push-problem')).toBeTruthy();
-      expect(screen.getByText(/no push key/)).toBeTruthy();
+      expect(screen.getByText(/missing a setting/)).toBeTruthy();
+      // The site's own reason, so it can be fixed from what the phone shows.
+      expect(screen.getByTestId('walk-push-detail')).toHaveTextContent('503: Missing in Netlify: QSTASH_TOKEN');
     } finally {
       global.fetch = realFetch;
     }

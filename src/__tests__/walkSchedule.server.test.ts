@@ -97,12 +97,15 @@ it('says so when QStash is not set up, instead of pretending the rows are queued
   delete process.env.QSTASH_TOKEN;
   const res = await post({ id: id('a'), endpoint: 'https://push.example/x', cues: [cue(Date.now() + 60_000)] });
   expect(res.status).toBe(503);
+  expect(await res.text()).toBe('Missing in Netlify: QSTASH_TOKEN');
 });
 
 it('reports a QStash failure, and cancels whatever it did queue', async () => {
-  qstash.mockResolvedValue({ ok: false, status: 401 });
+  qstash.mockResolvedValue({ ok: false, status: 401, text: async () => 'invalid token' });
+  jest.spyOn(console, 'error').mockImplementation(() => undefined);
   const res = await post({ id: id('a'), endpoint: 'https://push.example/x', cues: [cue(Date.now() + 60_000)] });
   expect(res.status).toBe(502);
+  expect(await res.text()).toBe('QStash answered 401: invalid token');
   expect((mockBlobs.get(id('a')) as { cancelled: boolean }).cancelled).toBe(true);
 });
 

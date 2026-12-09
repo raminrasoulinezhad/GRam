@@ -42,7 +42,7 @@ async function publish(id, cue) {
     },
     body: JSON.stringify({ id, tag: cue.tag }),
   });
-  if (!res.ok) throw new Error(`qstash ${res.status}`);
+  if (!res.ok) throw new Error(`QStash answered ${res.status}: ${(await res.text().catch(() => '')).slice(0, 300)}`);
 }
 
 /**
@@ -74,8 +74,14 @@ export default async (req) => {
     return new Response('cancelled');
   }
 
-  if (!process.env.WALK_VAPID_PRIVATE_KEY || !process.env.QSTASH_TOKEN || !siteUrl()) {
-    return new Response('unconfigured', { status: 503 });
+  // Names what is missing, never a value: the walk screen shows this text to help set it up.
+  const missing = [
+    !process.env.WALK_VAPID_PRIVATE_KEY && 'WALK_VAPID_PRIVATE_KEY',
+    !process.env.QSTASH_TOKEN && 'QSTASH_TOKEN',
+    !siteUrl() && 'URL',
+  ].filter(Boolean);
+  if (missing.length > 0) {
+    return new Response(`Missing in Netlify: ${missing.join(', ')}`, { status: 503 });
   }
   let endpoint = '';
   try {
@@ -97,10 +103,12 @@ export default async (req) => {
 
   try {
     await Promise.all(clean.map((cue) => publish(id, cue)));
-  } catch {
+  } catch (error) {
     // Some rows may be queued already; marking the walk cancelled makes walk-deliver drop them.
     await store.setJSON(id, { endpoint, cues: clean, cancelled: true, cancelledAt: 0 });
-    return new Response('server', { status: 502 });
+    const reason = error instanceof Error ? error.message : String(error);
+    console.error('walk-schedule:', reason);
+    return new Response(reason, { status: 502 });
   }
   return new Response('ok');
 };

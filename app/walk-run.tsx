@@ -13,7 +13,7 @@ import {
 } from '@/lib/walk';
 import { formatClock } from '@/lib/format';
 import { postWalkCue } from '@/lib/walkCue';
-import { WALK_PUSH_PROBLEM_TEXT, walkPushProblem } from '@/lib/walkPush';
+import { WALK_PUSH_PROBLEM_TEXT, walkPushProblem, walkPushProblemDetail } from '@/lib/walkPush';
 import { useStore } from '@/store/useStore';
 import { Button, Dim, Empty, Screen } from '@/ui/components';
 import { theme } from '@/ui/theme';
@@ -70,6 +70,12 @@ export default function WalkRunScreen() {
           <View style={s.warn} testID="walk-push-problem">
             <Text style={s.warnTitle}>Background alerts are off</Text>
             <Dim>{WALK_PUSH_PROBLEM_TEXT[walkPushProblem()!]}</Dim>
+            {/* The site's own words, so a setup problem can be read off the phone. */}
+            {walkPushProblemDetail() ? (
+              <Text style={s.warnDetail} selectable testID="walk-push-detail">
+                {walkPushProblemDetail()}
+              </Text>
+            ) : null}
           </View>
         ) : null}
 
@@ -136,6 +142,7 @@ const s = StyleSheet.create({
     gap: theme.space(1),
   },
   warnTitle: { color: theme.color.warn, fontSize: theme.font.body, fontWeight: '800' },
+  warnDetail: { color: theme.color.textFaint, fontSize: theme.font.tiny, fontFamily: 'monospace' },
   row: { color: theme.color.textFaint, fontSize: theme.font.small },
   rowNow: { color: theme.color.text, fontWeight: '700' },
   rowDone: { color: theme.color.textDim },
