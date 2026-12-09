@@ -73,6 +73,9 @@ function state(sessions: Session[]): PersistedState {
     ignoredBalanceGroups: ['biceps'],
     backup: { ...DEFAULT_BACKUP, lastExportedAt: NOW, lastExportedSets: 9 },
     versionHistory: [{ version: '1.0.0', firstSeenAt: NOW - 1000 }],
+    walk: null,
+    activeWalk: null,
+    walkLog: [],
   };
 }
 

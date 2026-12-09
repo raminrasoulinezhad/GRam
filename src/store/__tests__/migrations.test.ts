@@ -1,6 +1,7 @@
 import { volumeInWindow } from '@/analytics/volume';
 import { DEFAULT_THEME } from '@/ui/themes';
 import {
+  DEFAULT_BACKUP,
   DEFAULT_PROFILE,
   DEFAULT_SETTINGS,
   SCHEMA_VERSION,
@@ -163,6 +164,28 @@ describe('upgrading from v3', () => {
   });
 });
 
+/** A v4 payload: week-balance dismissals present, no backup bookkeeping yet. */
+const V4_PAYLOAD = {
+  ...V3_PAYLOAD,
+  ignoredBalanceGroups: ['biceps'],
+};
+
+describe('upgrading from v4', () => {
+  const migrated = migratePersisted(V4_PAYLOAD, 4);
+
+  it('keeps the training log and the dismissals already made', () => {
+    expect(migrated.sessions[0].entries[0].sets).toHaveLength(2);
+    expect(migrated.celebratedMilestones).toEqual(['workouts:10']);
+    expect(migrated.ignoredBalanceGroups).toEqual(['biceps']);
+  });
+
+  it('starts the backup record honest: never exported, nothing armed', () => {
+    // An upgrading user has never taken a backup, and the defaults saying so is exactly what
+    // prompts them to take their first one.
+    expect(migrated.backup).toEqual(DEFAULT_BACKUP);
+  });
+});
+
 /** A v5 payload: backup bookkeeping present, no record of which versions have run. */
 const V5_PAYLOAD = {
   ...V3_PAYLOAD,
@@ -251,6 +274,41 @@ describe('upgrading from v6, when plans became weekdays', () => {
 
   it('keeps the training log untouched', () => {
     expect(migrated.sessions[0].entries[0].sets).toHaveLength(2);
+  });
+});
+
+/** A v7 payload: plans are weekdays, and there is no treadmill walk yet. */
+const V7_PAYLOAD = {
+  plans: [
+    {
+      id: 'p1',
+      day: 'friday',
+      name: 'Push day',
+      items: [],
+      createdAt: 1_700_000_000_000,
+      updatedAt: 1_700_000_000_000,
+    },
+  ],
+  sessions: V1_PAYLOAD.sessions,
+  settings: { unit: 'kg' },
+  profile: { displayName: 'Ramin' },
+};
+
+describe('upgrading from v7, when the treadmill walk arrived', () => {
+  const migrated = migratePersisted(V7_PAYLOAD, 7);
+
+  it('keeps the weekday plan and the training log', () => {
+    expect(migrated.plans.map((p) => p.day)).toEqual(['friday']);
+    expect(migrated.plans[0].name).toBe('Push day');
+    expect(migrated.sessions[0].entries[0].sets).toHaveLength(2);
+    expect(migrated.settings.unit).toBe('kg');
+    expect(migrated.profile.displayName).toBe('Ramin');
+  });
+
+  it('starts without a walk, because none had been added', () => {
+    expect(migrated.walk).toBeNull();
+    expect(migrated.activeWalk).toBeNull();
+    expect(migrated.walkLog).toEqual([]);
   });
 });
 
@@ -358,6 +416,9 @@ describe('a payload at the current version is still validated', () => {
       'activeSessionId',
       'celebratedMilestones',
       'ignoredBalanceGroups',
+      'walk',
+      'activeWalk',
+      'walkLog',
     ]) {
       expect([key, result[key as keyof typeof result] !== undefined]).toEqual([key, true]);
     }

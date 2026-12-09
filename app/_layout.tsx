@@ -13,6 +13,7 @@ import { useAutoBackup } from '@/ui/useAutoBackup';
 import { useSessionRecovery } from '@/ui/useSessionRecovery';
 import { useVersionLog } from '@/ui/useVersionLog';
 import { WhatsNew } from '@/ui/WhatsNew';
+import { useWalkRun } from '@/ui/useWalkRun';
 import { useViewportHeight } from '@/ui/useViewportHeight';
 import { useThemeSync } from '@/ui/useThemeSync';
 import { theme } from '@/ui/theme';
@@ -26,6 +27,8 @@ export default function RootLayout() {
   useVersionLog();
   // Closes workouts left open on an earlier day, so none is stranded as "in progress".
   useSessionRecovery();
+  // The walk's clock and its notifications, for as long as a walk is running.
+  useWalkRun();
   // Catches the painted palette up with the stored one - see the hook for when they diverge.
   useThemeSync();
 
@@ -63,6 +66,8 @@ export default function RootLayout() {
             <Stack.Screen name="picker" options={{ presentation: 'modal', title: 'Add exercise' }} />
             <Stack.Screen name="history/[id]" options={{ title: 'Workout' }} />
             <Stack.Screen name="replan/[id]" options={{ title: 'Review plan' }} />
+            <Stack.Screen name="walk" options={{ title: 'Weird walking' }} />
+            <Stack.Screen name="walk-run" options={{ title: 'Weird walking' }} />
             </Stack>
               <MilestoneCelebration />
               <WhatsNew />

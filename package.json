@@ -1,6 +1,6 @@
 {
   "name": "gram",
-  "version": "1.10.24",
+  "version": "1.10.25",
   "private": true,
   "license": "Apache-2.0",
   "description": "A strength-training tracker that plans your sets and maps which muscles you have actually trained.",
@@ -25,6 +25,7 @@
   "dependencies": {
     "@expo/metro-runtime": "~57.0.8",
     "@expo/vector-icons": "^15.0.2",
+    "@netlify/blobs": "^11.1.12",
     "@quidone/react-native-wheel-picker": "^1.7.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~57.0.9",
@@ -36,6 +37,7 @@
     "expo-router": "~57.0.9",
     "expo-status-bar": "~57.0.1",
     "expo-updates": "~57.0.11",
+    "http_ece": "^1.2.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.2",

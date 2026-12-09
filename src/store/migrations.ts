@@ -9,6 +9,10 @@ import type {
   SessionSet,
   SetTemplate,
   Settings,
+  Walk,
+  WalkPart,
+  ActiveWalk,
+  FinishedWalk,
   Weekday,
 } from './types';
 
@@ -27,7 +31,7 @@ import type {
  *   3. Add the old payload to the fixtures in __tests__/migrations.test.ts.
  * Never edit an existing step - someone out there is still on that version.
  */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export const DEFAULT_SETTINGS: Settings = {
   /*
@@ -51,6 +55,9 @@ export const DEFAULT_SETTINGS: Settings = {
   showExercisePhotos: true,
   // No migration step, for the same reason as themeId: coerce spreads these defaults under it.
   seenNotice: null,
+  // No migration step needed: `coerce` spreads stored settings over these defaults, so
+  // installs from before animations existed pick this up on their next launch.
+  showExerciseAnimations: true,
 };
 
 export const DEFAULT_PROFILE: Profile = {
@@ -82,6 +89,12 @@ export type PersistedState = {
   backup: BackupRecord;
   /** Every app version this install has run, oldest first. */
   versionHistory: VersionSeen[];
+  /** The optional treadmill walk. Null until the user adds it. */
+  walk: Walk | null;
+  /** The walk currently on the clock, or null. */
+  activeWalk: ActiveWalk | null;
+  /** Walks that have finished, newest first. */
+  walkLog: FinishedWalk[];
 };
 
 /**
@@ -207,6 +220,18 @@ const MIGRATIONS: Record<number, Migration> = {
 
     return { ...state, plans: named.map(({ plan, day }) => ({ ...plan, day })) };
   },
+  /*
+   * v7 -> v8: the optional treadmill walk.
+   *
+   * An upgrading install has never had one, so it stays absent. Adding it here, rather than
+   * only in coerce, is what an old backup runs through on the way in.
+   */
+  8: (state) => ({
+    ...state,
+    walk: state.walk ?? null,
+    activeWalk: state.activeWalk ?? null,
+    walkLog: Array.isArray(state.walkLog) ? state.walkLog : [],
+  }),
 };
 
 /** Duplicated from types.ts so a migration never changes meaning when that file is edited. */
@@ -456,6 +481,57 @@ export function migratePersisted(persisted: unknown, fromVersion: number): Persi
  * value stays wrong forever. Replacing it with the default is the honest repair, and it costs
  * that user a colour rather than anything they recorded.
  */
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** A part with a usable time. Incline and speed fall back rather than dropping the part. */
+function coerceWalkPart(raw: unknown, id: string): WalkPart | null {
+  const r = asRecord(raw);
+  if (r === null) return null;
+  const minutes = finite(r.minutes);
+  if (minutes === undefined) return null;
+  const incline = finite(r.incline) ?? 0;
+  const speedMph = finite(r.speedMph) ?? 3;
+  return {
+    id: text(r.id, id),
+    minutes: clamp(Math.round(minutes), 1, 60),
+    incline: clamp(Math.round(incline * 2) / 2, 0, 15),
+    speedMph: clamp(Math.round(speedMph * 10) / 10, 0.5, 6),
+  };
+}
+
+function coerceWalkParts(raw: unknown, id: string): WalkPart[] {
+  return asArray<unknown>(raw)
+    .map((part, i) => coerceWalkPart(part, `${id}_p${i}`))
+    .filter((part): part is WalkPart => part !== null);
+}
+
+function coerceWalk(raw: unknown): Walk | null {
+  const r = asRecord(raw);
+  if (r === null) return null;
+  const parts = coerceWalkParts(r.parts, 'walk');
+  // A walk with nothing in it cannot be started. One ordinary part is the same as adding it.
+  return { parts: parts.length > 0 ? parts : [{ id: 'walk_p0', minutes: 10, incline: 0, speedMph: 3 }] };
+}
+
+function coerceActiveWalk(raw: unknown): ActiveWalk | null {
+  const r = asRecord(raw);
+  if (r === null) return null;
+  const startedAt = finite(r.startedAt);
+  const parts = coerceWalkParts(r.parts, 'active');
+  if (startedAt === undefined || parts.length === 0) return null;
+  return { id: text(r.id, 'active_walk'), startedAt, parts };
+}
+
+function coerceFinishedWalk(raw: unknown, id: string): FinishedWalk | null {
+  const active = coerceActiveWalk(raw);
+  const r = asRecord(raw);
+  const endedAt = r === null ? undefined : finite(r.endedAt);
+  if (active === null || endedAt === undefined) return null;
+  return { ...active, id: text(r?.id, id), endedAt };
+}
+
 function coerceSettings(stored: Record<string, unknown>): Settings {
   const merged = { ...DEFAULT_SETTINGS, ...stored };
   const themeId =
@@ -488,5 +564,10 @@ export function coerce(state: Record<string, unknown>): PersistedState {
     versionHistory: asArray<VersionSeen>(state.versionHistory).filter(
       (v) => asRecord(v) !== null && typeof (v as VersionSeen).version === 'string',
     ),
+    walk: coerceWalk(state.walk),
+    activeWalk: coerceActiveWalk(state.activeWalk),
+    walkLog: asArray<unknown>(state.walkLog)
+      .map((w, i) => coerceFinishedWalk(w, `walk_log${i}`))
+      .filter((w): w is FinishedWalk => w !== null),
   };
 }

@@ -91,9 +91,9 @@ Two details that make it real rather than a compromise:
   site — but **home-screen web apps are exempt**. This is precisely why "Add to Home Screen"
   matters and why a Safari tab is not equivalent.
 
-What it gives up: native-only capabilities. Apple Health import and background notifications.
-GRam uses neither today, and Health import was already deferred for the same reason
-([ROADMAP.md](ROADMAP.md)).
+What it gives up: native-only capabilities, chiefly an Apple Health import. That was already
+deferred ([ROADMAP.md](ROADMAP.md)). A walk's later rows are not in that group: the site sends
+each one, and the phone shows it while another app is in front.
 
 #### The paid alternative, for the record
 

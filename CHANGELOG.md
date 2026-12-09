@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.25] - 2026-12-08
+
+Storage schema **v8**. Upgrading adds an empty walk; every plan and logged set is kept.
+
+### Added
+
+- **Weird walking is back, on its branch.** The treadmill walk from 1.10.9 to 1.10.20, rebuilt on top of the workout clock and the "what's new" popups.
+
 ## [1.10.24] - 2026-12-08
 
 Storage schema **v7**, unchanged. Settings gain `seenNotice`, filled in by the existing defaults, so no migration step.
@@ -38,6 +46,106 @@ Storage schema **v7**, unchanged from the release before Weird walking.
 ### Removed
 
 - **Weird walking is off the main app.** The work is on the `weird-walking` branch. Plans and logged workouts are unchanged.
+
+## [1.10.20] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **The next walk row shows after the first.** The phone was keeping the first banner and swallowing the next one. The next row now clears that banner and shows on its own, including while GRam is in the background.
+
+## [1.10.19] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **The second walk row notifies while GRam is in the background.** A home-screen web app does not run for that row, and labeling the banner made the iPhone replace the first one without showing it. Each later row is now a banner the phone can show on its own.
+
+## [1.10.18] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **Resume stays on the screen.** Coming back to a walk that is already going no longer pushes the Resume button past the right edge.
+- **A later row still notifies while another app is open.** The iPhone freezes GRam in the background, so the page itself never got to raise those banners. Each remaining row is now sent to the phone at its minute.
+
+## [1.10.17] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **Every walk row gets a notification.** The iPhone was keeping the first banner and then refusing the rest. Each row replaces that banner with its own.
+- **Time, slope, and speed share the row.** Each field is wide enough to read, and Remove still fits beside them.
+
+## [1.10.16] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **An iPhone shows the walk banner while another app is open.** The last build asked for a notification the phone rejects, so nothing appeared, including after coming back. The banner is now the plain one iOS accepts, and a failed attempt is tried again.
+
+## [1.10.15] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **A walk notification shows while another app is open.** The banner was waiting until GRam came back to the front. The service worker shows it at the minute the treadmill should change.
+
+## [1.10.14] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **Time and slope take less of the walk row.** Speed gets the wider field, in the editor and in the summary table.
+
+## [1.10.13] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **A walk row sets its own time.** Slope, speed, and remove sit beside that duration. Under the rows, a table shows each stretch as its start–end, speed, and slope.
+
+## [1.10.12] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **A walk cue arrives at its minute, not when the app is opened again.** Coming back no longer buzzes for a change that already passed. The clock continues from the saved start, including after the app was closed, and My week shows that time with Resume.
+- **Another app in front no longer freezes the walk.** The phone keeps a quiet once-a-second tick playing so the notification can still fire on time.
+
+## [1.10.11] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **A walk row is its minutes from the start.** Time, slope, speed, and remove sit on one line, labelled `0–10 min` rather than part numbers. Changing a time recalculates every row after it.
+- **The incline and speed cue still fires when another app is open.** Starting the walk keeps the page from being frozen, and each change is a phone notification with a vibration.
+
+## [1.10.10] - 2026-12-04
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **Starting Weird walking no longer blanks the app.** The walk screens imported a footer that is not part of this build, so opening one threw and the screen went black.
+
+## [1.10.9] - 2026-12-04
+
+Storage schema **v8**. Upgrading adds an empty walk; every plan and logged set is kept.
+
+### Added
+
+- **Weird walking.** One optional walk, added from the bottom of My week, sitting above the days. Each part is a time, a treadmill incline, and a speed. The length is the sum of the parts. Starting asks you to set the treadmill timer at least that long, then runs one clock for the whole walk and notifies you — with a buzz, where the phone allows it — each time the incline and speed should change, until the walk finishes.
 
 ## [1.10.8] - 2026-12-01
 
