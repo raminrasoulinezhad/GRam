@@ -98,7 +98,7 @@ export function ThemeCard() {
       {open ? (
         <Sheet title="Theme" onClose={() => setOpen(false)} testID="theme-sheet">
           {/*
-            * Scrollable, because nine full-width rows are taller than the half-screen a sheet
+            * Scrollable, because the full-width rows are taller than the half-screen a sheet
             * gets on a phone. Bounded so the sheet cannot grow past the screen on a tablet.
             */}
           <ScrollView style={s.list} contentContainerStyle={{ gap: theme.space(2) }}>

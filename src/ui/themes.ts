@@ -66,7 +66,9 @@ export type ThemeId =
   | 'lemon'
   | 'chalk'
   | 'logbook'
-  | 'canadian';
+  | 'canadian'
+  | 'slate'
+  | 'stone';
 
 /**
  * The palettes painted for Canadian holidays and the first week of each season, over whatever theme is chosen. They are not in
@@ -404,6 +406,55 @@ export const THEMES: Record<ThemeId, ThemeMeta> = {
       ramp: ['#EFEFEF', '#B9CFE3', '#7FA8C9', '#C99A2B', '#D9601F', '#C0201A'],
     },
   },
+
+  /*
+   * The two in between. Every other palette sits near black or near white; these have a ground
+   * in the middle, one leaning dark and one leaning light, for eyes that find both ends harsh.
+   */
+  slate: {
+    id: 'slate',
+    name: 'Slate',
+    blurb: 'Mid grey-blue. Dark, without the black.',
+    light: false,
+    colors: {
+      bg: '#36414F',
+      surface: '#414D5D',
+      surfaceAlt: '#4C596B',
+      border: '#647488',
+      text: '#F4F7FB',
+      textDim: '#CDD7E2',
+      textFaint: '#A9B7C7',
+      accent: '#6EE7A8',
+      accentDim: '#2C6B4F',
+      danger: '#FFA8A8',
+      warn: '#FFD35C',
+      onAccent: '#06210F',
+      onDanger: '#2A0A0A',
+      ramp: ['#4C596B', '#4F93B5', '#8FD3E8', '#BFE6A8', '#FFB03A', '#FF5F4F'],
+    },
+  },
+  stone: {
+    id: 'stone',
+    name: 'Stone',
+    blurb: 'Warm mid grey. Light, without the glare.',
+    light: true,
+    colors: {
+      bg: '#C4BDAF',
+      surface: '#D2CCC0',
+      surfaceAlt: '#B7AF9F',
+      border: '#9C937F',
+      text: '#1E1A14',
+      textDim: '#453E33',
+      textFaint: '#5A5245',
+      accent: '#0F5C3F',
+      accentDim: '#9DBFA9',
+      danger: '#8E1B1B',
+      warn: '#7A3E00',
+      onAccent: '#FFFFFF',
+      onDanger: '#FFFFFF',
+      ramp: ['#B0A898', '#5F90A6', '#1F5C78', '#B57A14', '#A8400F', '#6E1212'],
+    },
+  },
 };
 
 /**
@@ -418,7 +469,7 @@ export const THEMES: Record<ThemeId, ThemeMeta> = {
 export const DEFAULT_THEME: ThemeId = 'midnight';
 
 /*
- * Picker order: the default first, then the other darks, then the lights, novelty last.
+ * Picker order: the default first, then the other darks, the two in between, then the lights, novelty last.
  *
  * Four have been cut across the reviews. **Iron** and **Ember** went before 1.4.5 - the first
  * for sitting too close to Carbon and Graphite, the second unseen. **Blueprint** went at 1.6:
@@ -435,6 +486,8 @@ export const THEME_ORDER: readonly ThemeId[] = [
   'graphite',
   'neon',
   'mocha',
+  'slate',
+  'stone',
   'chalk',
   'lemon',
   'logbook',
