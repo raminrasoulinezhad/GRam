@@ -25,7 +25,7 @@ const ExerciseScreen = require('../../app/exercise/[id]').default;
 const HistoryTab = require('../../app/(tabs)/history').default;
 const BodyTab = require('../../app/(tabs)/body').default;
 const PlansTab = require('../../app/(tabs)/index').default;
-const ProfilePage = require('../../app/profile').default;
+const ProfilePage = require('@/ui/ProfileCard').ProfileCard;
 const SettingsPage = require('../../app/settings').default;
 /* eslint-enable @typescript-eslint/no-var-requires */
 

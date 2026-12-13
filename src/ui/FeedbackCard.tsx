@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { MAX_FEEDBACK_CHARS, sendFeedback } from '@/lib/feedback';
-import { Button, Card, Dim, H2 } from './components';
+import { Button, Dim } from './components';
 import { theme } from './theme';
 
 type State = 'idle' | 'sending' | 'sent' | 'failed';
@@ -39,8 +39,7 @@ export function FeedbackCard() {
   }
 
   return (
-    <Card testID="feedback">
-      <H2>Tell me something</H2>
+    <View testID="feedback">
       <Dim style={s.hint}>
         A bug, a wrong number, an exercise that is missing. It reaches me directly.
       </Dim>
@@ -85,7 +84,7 @@ export function FeedbackCard() {
           testID="feedback-send"
         />
       </View>
-    </Card>
+    </View>
   );
 }
 

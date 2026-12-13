@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react-native';
 import { renderScreen } from '@/test-utils';
 import { useStore } from '@/store/useStore';
+import { ProfileCard } from '@/ui/ProfileCard';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
@@ -8,8 +9,6 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({}),
 }));
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const ProfileScreen = require('../../app/profile').default;
 
 const store = () => useStore.getState();
 
@@ -37,7 +36,7 @@ function textInOrder(): string[] {
 
 describe('the shape of the page', () => {
   it('asks about you once, not across two cards', async () => {
-    await renderScreen(<ProfileScreen />);
+    await renderScreen(<ProfileCard />);
 
     // The "Body" heading is what used to divide them. If it comes back, so has the split.
     expect(screen.queryByText('Body')).toBeNull();
@@ -50,7 +49,7 @@ describe('the shape of the page', () => {
 
   it('answers where the body measurements end up', async () => {
     // The question someone actually has when an app asks for their weight.
-    await renderScreen(<ProfileScreen />);
+    await renderScreen(<ProfileCard />);
     expect(screen.getByText('They stay on this machine. Nowhere else.')).toBeTruthy();
   });
 });
@@ -59,7 +58,7 @@ it('counts a finished walk as a workout', async () => {
   store().addWalk();
   store().startWalk();
   store().finishWalk();
-  await renderScreen(<ProfileScreen />);
+  await renderScreen(<ProfileCard />);
   const text = textInOrder();
   // A stat is its number then its label.
   expect(text[text.indexOf('workouts') - 1]).toBe('1');

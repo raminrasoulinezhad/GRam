@@ -1,0 +1,204 @@
+import { useMemo } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { ageFrom, bmi } from '@/lib/device';
+import { fromDisplayWeight, titleCase, toDisplayWeight } from '@/lib/format';
+import { completedSessions, selectSessions, useStore } from '@/store/useStore';
+import { countLoggedSets } from '@/analytics/volume';
+import { range } from '@/lib/wheel';
+import { Chip, Dim } from './components';
+import { DateField } from './DateField';
+import { WheelField } from './WheelField';
+import { theme } from './theme';
+
+const SEXES = ['male', 'female', 'unspecified'] as const;
+
+/*
+ * What the body wheels offer.
+ *
+ * Wide enough to cover any adult without being a scroll marathon: heights from a very short
+ * adult to a very tall one, and weights well past either end of what a gym sees. The weight
+ * step is half a kilo, which is the smallest change worth recording, and a whole pound, which
+ * is the same resolution in the other unit rather than a spuriously finer one.
+ */
+const HEIGHTS_CM = range(120, 230, 1);
+const WEIGHTS_KG = range(30, 250, 0.5);
+const WEIGHTS_LB = range(66, 550, 1);
+
+/** Your name, your totals and your body, for the Profile section of Settings. */
+export function ProfileCard() {
+  const profile = useStore((s) => s.profile);
+  const settings = useStore((s) => s.settings);
+  const allSessions = useStore(selectSessions);
+  const walks = useStore((s) => s.walkLog);
+  const updateProfile = useStore((s) => s.updateProfile);
+  const updateSettings = useStore((s) => s.updateSettings);
+  const stats = useMemo(() => {
+    const done = completedSessions(allSessions);
+    // Finished walks count as workouts; they log no sets.
+    const starts = [...done, ...walks].map((x) => x.startedAt);
+    return {
+      workouts: starts.length,
+      sets: done.reduce((n, s) => n + countLoggedSets(s), 0),
+    };
+  }, [allSessions, walks]);
+  const age = ageFrom(profile.birthDate);
+  const index = bmi(profile.heightCm, profile.weightKg);
+  return (
+    <View testID="profile-you">
+      <Text style={s.label}>YOUR NAME</Text>
+      <TextInput
+        testID="profile-name"
+        value={profile.displayName}
+        onChangeText={(t) => updateProfile({ displayName: t })}
+        placeholder="Optional"
+        placeholderTextColor={theme.color.textFaint}
+        style={s.input}
+      />
+      <View style={s.statRow}>
+        <Stat value={String(stats.workouts)} label="workouts" />
+        <Stat value={String(stats.sets)} label="sets logged" />
+        {age !== null ? <Stat value={String(age)} label="years old" /> : null}
+        {index !== null ? <Stat value={String(index)} label="BMI" /> : null}
+      </View>
+
+      <View style={s.divider} />
+
+      {/*
+        * The old line explained what these fields were *for*. The question someone actually
+        * has when a fitness app asks for their body is where it ends up, so that is what
+        * the sentence answers now.
+        */}
+      <Dim style={s.hint}>They stay on this machine. Nowhere else.</Dim>
+      <Text style={[s.label, s.spaced]}>SEX</Text>
+      <View style={s.row}>
+        {SEXES.map((value) => (
+          <Chip
+            key={value}
+            label={titleCase(value)}
+            active={profile.sex === value}
+            onPress={() => {
+              updateProfile({ sex: value });
+              /*
+               * Only a stated sex moves the body figure. Unspecified leaves it alone, which
+               * is the whole point of the option: it used to be coerced to male here, so
+               * the one choice a person makes in order not to be assumed about produced
+               * exactly that assumption, silently. Exercise pages split the figure evenly
+               * instead - see src/lib/figure.ts - and the figure below stays yours to set.
+               */
+              if (value !== 'unspecified') updateSettings({ bodyGender: value });
+            }}
+          />
+        ))}
+      </View>
+      {/*
+        * Separate from sex on purpose. This is which of the two drawings the Body tab uses,
+        * which is a rendering preference, not a statement about the person. Someone who
+        * declined to give a sex still gets to choose what the app draws.
+        */}
+      <Text style={[s.label, s.spaced]}>BODY FIGURE</Text>
+      <View style={s.row}>
+        {(['male', 'female'] as const).map((g) => (
+          <Chip
+            key={g}
+            label={titleCase(g)}
+            testID={`body-figure-${g}`}
+            active={settings.bodyGender === g}
+            onPress={() => updateSettings({ bodyGender: g })}
+          />
+        ))}
+      </View>
+      {/*
+        * A field that opens a wheel, rather than a wheel on the page. These are two numbers
+        * a person changes maybe twice a year: a keyboard covering half the screen was the
+        * wrong trade, a stepper needed forty taps to go from 80 kg to 100, and two wheels
+        * sitting open made the card mostly wheel. Birth date joins them on one row.
+        */}
+      <View style={s.measureRow}>
+        <View style={{ flex: 1.3 }}>
+          <Text style={s.label}>BORN</Text>
+          <DateField
+            compact
+            testID="profile-birthdate"
+            value={profile.birthDate}
+            onChange={(birthDate) => updateProfile({ birthDate })}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.label}>HEIGHT</Text>
+          <WheelField
+            testID="profile-height"
+            title="Height"
+            values={HEIGHTS_CM}
+            value={profile.heightCm}
+            suffix="cm"
+            onChange={(heightCm) => updateProfile({ heightCm })}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.label}>WEIGHT</Text>
+          {/*
+            * The wheel is built in whichever unit is on screen and converted back to the
+            * kilograms everything is stored in. Switching units rebuilds it, and the marker
+            * lands on the equivalent row rather than on the same row number.
+            */}
+          <WheelField
+            testID="profile-weight"
+            title="Weight"
+            values={settings.unit === 'lb' ? WEIGHTS_LB : WEIGHTS_KG}
+            value={
+              profile.weightKg === null
+                ? null
+                : Math.round(toDisplayWeight(profile.weightKg, settings.unit))
+            }
+            suffix={settings.unit}
+            onChange={(shown) =>
+              updateProfile({ weightKg: fromDisplayWeight(shown, settings.unit) })
+            }
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View>
+      <Text style={s.statValue}>{value}</Text>
+      <Text style={s.statLabel}>{label}</Text>
+    </View>
+  );
+}
+const s = StyleSheet.create({
+  label: {
+    color: theme.color.textFaint,
+    fontSize: theme.font.tiny,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginBottom: theme.space(1.5),
+  },
+  spaced: { marginTop: theme.space(3) },
+  // Separates the two halves of the merged card. A rule rather than a second card: it keeps
+  // name and body together as one thing while still marking where the numbers start.
+  divider: {
+    height: 1,
+    backgroundColor: theme.color.border,
+    marginTop: theme.space(4),
+    marginBottom: theme.space(3),
+  },
+  hint: { marginTop: theme.space(1), lineHeight: 19 },
+  input: {
+    backgroundColor: theme.color.surfaceAlt,
+    borderWidth: 1,
+    borderColor: theme.color.border,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.space(3),
+    paddingVertical: theme.space(2.5),
+    color: theme.color.text,
+    fontSize: theme.font.body,
+  },
+  row: { flexDirection: 'row', gap: theme.space(1.5), alignItems: 'center' },
+  measureRow: { flexDirection: 'row', gap: theme.space(2), marginTop: theme.space(3) },
+  statRow: { flexDirection: 'row', gap: theme.space(5), marginTop: theme.space(3) },
+  statValue: { color: theme.color.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
+  statLabel: { color: theme.color.textFaint, fontSize: theme.font.tiny, fontWeight: '600' },
+});

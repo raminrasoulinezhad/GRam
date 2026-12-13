@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore } from '@/store/useStore';
 import { holidayOn } from '@/lib/holidays';
-import { Card, Chip, Dim, H2 } from './components';
+import { Chip, Dim } from './components';
 import { Sheet } from './Sheet';
 import { theme, themeAppliesImmediately, writeHolidayThemes, writeLaunchTheme } from './theme';
 import { THEME_ORDER, THEMES, type ThemeId } from './themes';
@@ -61,16 +61,13 @@ export function ThemeCard() {
   }
 
   return (
-    <Card testID="theme-card">
-      {/* Heading, field and holiday switch share one line: it is a setting touched twice ever. */}
-      <View style={s.line}>
-      <H2>Look</H2>
+    <View testID="theme-card">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Look: ${current.name}. ${current.blurb}`}
+        accessibilityLabel={`Theme: ${current.name}. ${current.blurb}`}
         testID="theme-field"
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [s.field, { flex: 1 }, pressed && { opacity: 0.7 }]}
+        style={({ pressed }) => [s.field, pressed && { opacity: 0.7 }]}
       >
         <View style={[s.swatch, { backgroundColor: current.colors.bg, borderColor: current.colors.border }]}>
           <View style={[s.dot, { backgroundColor: current.colors.accent }]} />
@@ -80,7 +77,6 @@ export function ThemeCard() {
         </Text>
         <Ionicons name="chevron-down" size={16} color={theme.color.textFaint} />
       </Pressable>
-      </View>
 
       {themeAppliesImmediately ? (
         <>
@@ -100,7 +96,7 @@ export function ThemeCard() {
       )}
 
       {open ? (
-        <Sheet title="Look" onClose={() => setOpen(false)} testID="theme-sheet">
+        <Sheet title="Theme" onClose={() => setOpen(false)} testID="theme-sheet">
           {/*
             * Scrollable, because nine full-width rows are taller than the half-screen a sheet
             * gets on a phone. Bounded so the sheet cannot grow past the screen on a tablet.
@@ -112,7 +108,7 @@ export function ThemeCard() {
           </ScrollView>
         </Sheet>
       ) : null}
-    </Card>
+    </View>
   );
 }
 

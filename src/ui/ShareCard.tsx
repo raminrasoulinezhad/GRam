@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { APP_URL } from '@/lib/appLink';
 import { QR_MODULES } from '@/lib/qrMatrix';
-import { Card, Dim, H2 } from './components';
+import { Dim } from './components';
 import { theme } from './theme';
 
 /**
@@ -31,15 +31,14 @@ const MODULE_PX = 5;
 
 export function ShareCard() {
   return (
-    <Card testID="about">
-      <H2>About</H2>
+    <View testID="about">
       <Dim style={s.hint} testID="about-version">
         Version {Constants.expoConfig?.version ?? 'unknown'}
       </Dim>
       <View style={s.frame}>
         <QrCode />
       </View>
-    </Card>
+    </View>
   );
 }
 

@@ -64,7 +64,7 @@ export function BackupReminder() {
       <Pressable
         accessibilityRole="button"
         testID="backup-banner-go"
-        onPress={() => router.navigate('/settings' as Href)}
+        onPress={() => router.navigate('/settings?open=backup' as Href)}
         style={s.action}
       >
         <Text style={s.actionLabel}>Export</Text>

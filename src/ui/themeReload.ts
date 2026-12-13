@@ -99,8 +99,13 @@ export function useKeepScrollAcrossThemeChange(ref: React.RefObject<ScrollView |
   const restored = useRef(false);
 
   useEffect(() => {
-    if (restored.current || arrived === null || arrived.y <= 0) return;
+    if (restored.current || arrived === null) return;
     restored.current = true;
+    const { y } = arrived;
+    // Used up: Settings mounts again on every visit, and only the first one is the far side.
+    arrived.y = 0;
+    arrived.picker = false;
+    if (y <= 0) return;
 
     /*
      * Retried rather than done once, and on timers rather than animation frames.
@@ -111,7 +116,7 @@ export function useKeepScrollAcrossThemeChange(ref: React.RefObject<ScrollView |
      * page is not compositing, which is exactly the state a reloading tab passes through.
      */
     const timers = [0, 50, 150, 300, 600].map((ms) =>
-      setTimeout(() => ref.current?.scrollTo({ y: arrived.y, animated: false }), ms),
+      setTimeout(() => ref.current?.scrollTo({ y, animated: false }), ms),
     );
     return () => timers.forEach(clearTimeout);
   }, [ref]);

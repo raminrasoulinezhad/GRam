@@ -8,10 +8,27 @@ import {
 } from '@/test-utils';
 import { useStore } from '@/store/useStore';
 
+/*
+ * The address, as far as this page uses it: which section is open lives there, so the mock has
+ * to redraw when it changes.
+ */
+let mockParams: { open?: string } = {};
+let mockRedraw: () => void = () => {};
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
-  Stack: { Screen: () => null },
-  useLocalSearchParams: () => ({}),
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    setParams: (next: { open?: string }) => {
+      mockParams = { ...mockParams, ...next };
+      mockRedraw();
+    },
+  },
+  useLocalSearchParams: () => {
+    const [, redraw] = jest.requireActual('react').useReducer((n: number) => n + 1, 0);
+    mockRedraw = redraw;
+    return mockParams;
+  },
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -20,8 +37,11 @@ const SettingsScreen = require('../../app/settings').default;
 const BENCH = 'Barbell_Bench_Press_-_Medium_Grip';
 const store = () => useStore.getState();
 
+const toggle = (id: string) => fireEvent.press(screen.getByTestId(`section-${id}`));
+
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = {};
   store().resetAll();
 });
 
@@ -43,12 +63,41 @@ function textInOrder(): string[] {
 }
 
 describe('the shape of the page', () => {
-  it('opens Profile from the top, and does not repeat what is on it', async () => {
+  it('starts closed, with every section named', async () => {
     await renderScreen(<SettingsScreen />);
-    expect(screen.queryByTestId('profile-you')).toBeNull();
+    for (const id of ['profile', 'units', 'media', 'rest', 'theme', 'backup', 'feedback', 'about']) {
+      expect(screen.getByTestId(`section-${id}`)).toBeTruthy();
+      // Found only when visible: the queries skip anything hidden.
+      expect(screen.queryByTestId(`section-${id}-body`)).toBeNull();
+    }
+  });
 
-    await fireEvent.press(screen.getByTestId('open-profile'));
-    expect(jest.requireMock('expo-router').router.push).toHaveBeenCalledWith('/profile');
+  it('closes the open section when another is opened', async () => {
+    await renderScreen(<SettingsScreen />);
+    await toggle('profile');
+    expect(screen.getByTestId('profile-name')).toBeTruthy();
+
+    await toggle('units');
+    expect(screen.getByTestId('unit-kg')).toBeTruthy();
+    expect(screen.queryByTestId('profile-name')).toBeNull();
+
+    await toggle('units');
+    expect(screen.queryByTestId('unit-kg')).toBeNull();
+  });
+
+  it('opens on the section the address names', async () => {
+    mockParams = { open: 'backup' };
+    await renderScreen(<SettingsScreen />);
+    expect(screen.getByTestId('export-backup')).toBeTruthy();
+  });
+
+  it('keeps a half-written note while another section is looked at', async () => {
+    await renderScreen(<SettingsScreen />);
+    await toggle('feedback');
+    await fireEvent.changeText(screen.getByTestId('feedback-message'), 'the timer');
+    await toggle('about');
+    await toggle('feedback');
+    expect(screen.getByTestId('feedback-message').props.value).toBe('the timer');
   });
 
   it('puts the quick settings first and the chores last', async () => {
@@ -58,9 +107,9 @@ describe('the shape of the page', () => {
 
     expect(at('Units')).toBeGreaterThan(-1);
     expect(at('Units')).toBeLessThan(at('Rest timer'));
-    expect(at('Rest timer')).toBeLessThan(at('Look'));
+    expect(at('Rest timer')).toBeLessThan(at('Theme'));
     // The theme picker sits directly before backup, which is where it was asked for.
-    expect(at('Look')).toBeLessThan(at('Backup and transfer'));
+    expect(at('Theme')).toBeLessThan(at('Backup and transfer'));
     expect(at('Backup and transfer')).toBeLessThan(at('About'));
   });
 });
@@ -68,6 +117,7 @@ describe('the shape of the page', () => {
 describe('the rest timer setting', () => {
   it('offers three presets and a stepper, not a menu of five', async () => {
     await renderScreen(<SettingsScreen />);
+    await toggle('rest');
     for (const sec of [45, 60, 90]) expect(screen.getByTestId(`rest-${sec}`)).toBeTruthy();
     expect(screen.queryByTestId('rest-120')).toBeNull();
     expect(screen.queryByTestId('rest-180')).toBeNull();
@@ -76,6 +126,7 @@ describe('the rest timer setting', () => {
 
   it('sets the default from a preset', async () => {
     await renderScreen(<SettingsScreen />);
+    await toggle('rest');
     await fireEvent.press(screen.getByTestId('rest-45'));
     expect(store().settings.defaultRestSec).toBe(45);
   });
@@ -86,6 +137,7 @@ describe('the rest timer setting', () => {
     const planId = store().createPlan('monday');
     store().addPlanItem(planId, BENCH);
     await renderScreen(<SettingsScreen />);
+    await toggle('rest');
 
     await fireEvent.press(screen.getByTestId('rest-45'));
     expect(store().plans[0].items.every((i) => i.restSec === 45)).toBe(true);
@@ -93,12 +145,14 @@ describe('the rest timer setting', () => {
 
   it('takes a custom length from the stepper', async () => {
     await renderScreen(<SettingsScreen />);
+    await toggle('rest');
     await fireEvent.changeText(screen.getByTestId('rest-seconds'), '150');
     expect(store().settings.defaultRestSec).toBe(150);
   });
 
   it('accepts zero, which turns the timer off', async () => {
     await renderScreen(<SettingsScreen />);
+    await toggle('rest');
     await fireEvent.changeText(screen.getByTestId('rest-seconds'), '0');
     expect(store().settings.defaultRestSec).toBe(0);
   });
@@ -110,6 +164,7 @@ describe('units', () => {
     // toggling this twice would watch their history drift.
     store().updateProfile({ weightKg: 80 });
     await renderScreen(<SettingsScreen />);
+    await toggle('units');
 
     await fireEvent.press(screen.getByTestId('unit-lb'));
     expect(store().settings.unit).toBe('lb');
@@ -120,6 +175,7 @@ describe('units', () => {
 describe('About', () => {
   it('says which build this is, and nothing else', async () => {
     await renderScreen(<SettingsScreen />);
+    await toggle('about');
     expect(screen.getByTestId('about-version')).toBeTruthy();
     expect(screen.queryByText('Data format')).toBeNull();
     expect(screen.queryByText('Exercises')).toBeNull();
@@ -128,11 +184,13 @@ describe('About', () => {
   it('no longer lists every version this device has run', async () => {
     // Written for one bad week during the app-icon problem; a growing list nobody read after.
     await renderScreen(<SettingsScreen />);
+    await toggle('about');
     expect(screen.queryByText('VERSIONS THIS DEVICE HAS RUN')).toBeNull();
   });
 
   it('no longer reports the phone back to its owner', async () => {
     await renderScreen(<SettingsScreen />);
+    await toggle('about');
     expect(screen.queryByText('System')).toBeNull();
   });
 });

@@ -88,7 +88,7 @@ describe('the backup warning', () => {
     record(20);
     await renderScreen(<BackupReminder />);
     await fireEvent.press(screen.getByTestId('backup-banner-go'));
-    expect(mockRouter.navigate).toHaveBeenCalledWith('/settings');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/settings?open=backup');
   });
 
   it('can be dismissed, and stays dismissed for the rest of the session', async () => {

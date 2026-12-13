@@ -1,13 +1,14 @@
-import { useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { formatDuration } from '@/lib/format';
 import { useStore } from '@/store/useStore';
 import { Button, Card, Chip, Dim, H2, NumberField, Screen } from '@/ui/components';
 import { useConfirm } from '@/ui/confirm';
 import { BackupCard } from '@/ui/BackupCard';
 import { FeedbackCard } from '@/ui/FeedbackCard';
+import { ProfileCard } from '@/ui/ProfileCard';
 import { ShareCard } from '@/ui/ShareCard';
 import { ThemeCard } from '@/ui/ThemeCard';
 import { theme } from '@/ui/theme';
@@ -27,6 +28,16 @@ export default function SettingsScreen() {
   const setDefaultRest = useStore((s) => s.setDefaultRest);
   const resetAll = useStore((s) => s.resetAll);
   const confirm = useConfirm();
+  /*
+   * Which section is open lives in the address, so opening one closes the last, the backup
+   * warning can point at its own section, and the reload after a theme change comes back to it.
+   */
+  const { open } = useLocalSearchParams<{ open?: string }>();
+  const section = (id: string) => ({
+    id,
+    open: open === id,
+    onPress: () => router.setParams({ open: open === id ? '' : id }),
+  });
   const scroller = useRef<ScrollView>(null);
   const onScroll = useKeepScrollAcrossThemeChange(scroller);
 
@@ -73,29 +84,11 @@ export default function SettingsScreen() {
         contentContainerStyle={s.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/profile' as Href)}
-          testID="open-profile"
-          style={({ pressed }) => pressed && { opacity: 0.7 }}
-        >
-          <Card style={s.link}>
-            <Ionicons name="person-circle-outline" size={28} color={theme.color.accent} />
-            <View style={{ flex: 1 }}>
-              <H2>Profile</H2>
-              <Dim numberOfLines={1}>{profile.displayName.trim() || 'Your name and body measurements'}</Dim>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={theme.color.textFaint} />
-          </Card>
-        </Pressable>
-        {/*
-          * The settings run cheapest-to-decide first: units is one tap you make once, rest is a
-          * number, the look is eight things to compare. Backup and About sit at the bottom
-          * because neither is a setting - one is a chore and the other is a reference.
-          */}
-        <Card>
-          <H2>Units</H2>
-          <View style={[s.row, s.spaced]}>
+        <Section {...section('profile')} title="Profile" icon="person-outline">
+          <ProfileCard />
+        </Section>
+        <Section {...section('units')} title="Units" icon="scale-outline">
+          <View style={s.row}>
             {(['kg', 'lb'] as const).map((u) => (
               <Chip
                 key={u}
@@ -112,7 +105,8 @@ export default function SettingsScreen() {
             * after which it was a paragraph sitting under two buttons forever. The behaviour it
             * described is pinned by a test instead; see settings.screen.test.tsx.
             */}
-          <Text style={[s.label, s.spaced]}>EXERCISE PHOTOS</Text>
+        </Section>
+        <Section {...section('media')} title="Exercise photos" icon="image-outline">
           <View style={s.row}>
             <Chip
               label="Show photos"
@@ -130,7 +124,7 @@ export default function SettingsScreen() {
             its maintainer. Turning them off uses the drawn muscle figures instead, which need no
             network and carry no third-party rights. See THIRD-PARTY-NOTICES.md.
           </Dim>
-        </Card>
+        </Section>
         {/*
           * Rest applies to every exercise, so it belongs here rather than in each plan. The
           * store retimes existing plans to match - see setDefaultRest.
@@ -139,8 +133,7 @@ export default function SettingsScreen() {
           * choice made two ways. Stacked, with a paragraph above them, this was the tallest
           * card on the page for a setting most people touch once.
           */}
-        <Card>
-          <H2>Rest timer</H2>
+        <Section {...section('rest')} title="Rest timer" icon="timer-outline">
           <View style={[s.row, s.wrap, s.restRow]}>
             {REST_PRESETS.map((sec) => (
               <Chip
@@ -161,16 +154,24 @@ export default function SettingsScreen() {
             />
           </View>
           <Dim style={s.hint}>Starts when you record a set. Zero turns it off.</Dim>
-        </Card>
-        <ThemeCard />
-        <BackupCard />
+        </Section>
+        <Section {...section('theme')} title="Theme" icon="color-palette-outline">
+          <ThemeCard />
+        </Section>
+        <Section {...section('backup')} title="Backup and transfer" icon="cloud-upload-outline">
+          <BackupCard />
+        </Section>
         {/*
           * Below the settings and above About: it is not a setting, and the version number
           * someone is about to quote in a bug report is right underneath it.
           */}
-        <FeedbackCard />
+        <Section {...section('feedback')} title="Tell me something" icon="chatbubble-outline">
+          <FeedbackCard />
+        </Section>
         {/* About: the version and the QR code, last because neither is a setting. */}
-        <ShareCard />
+        <Section {...section('about')} title="About" icon="information-circle-outline">
+          <ShareCard />
+        </Section>
 
         <Button label="Erase all data" variant="danger" testID="erase" onPress={() => void handleReset()} />
       </ScrollView>
@@ -178,20 +179,60 @@ export default function SettingsScreen() {
   );
 }
 
+/**
+ * One expandable row of the page.
+ *
+ * The content is hidden rather than unmounted, so a half-written note in feedback is still there
+ * after looking at something else.
+ */
+function Section({
+  id,
+  title,
+  icon,
+  open,
+  onPress,
+  children,
+}: {
+  id: string;
+  title: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  open: boolean;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Card>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        onPress={onPress}
+        testID={`section-${id}`}
+        style={({ pressed }) => [s.sectionHead, pressed && { opacity: 0.6 }]}
+      >
+        <Ionicons name={icon} size={20} color={theme.color.accent} />
+        <H2 style={{ flex: 1 }}>{title}</H2>
+        <Ionicons
+          name={open ? 'chevron-up' : 'chevron-down'}
+          size={20}
+          color={theme.color.textFaint}
+        />
+      </Pressable>
+      <View style={open ? s.sectionBody : s.hidden} testID={`section-${id}-body`}>
+        {children}
+      </View>
+    </Card>
+  );
+}
+
 const s = StyleSheet.create({
   content: { padding: theme.space(4), gap: theme.space(3), paddingBottom: theme.space(12) },
-  label: {
-    color: theme.color.textFaint,
-    fontSize: theme.font.tiny,
-    fontWeight: '800',
-    letterSpacing: 1,
-    marginBottom: theme.space(1.5),
-  },
-  spaced: { marginTop: theme.space(3) },
   hint: { marginTop: theme.space(1), lineHeight: 19 },
-  link: { flexDirection: 'row', alignItems: 'center', gap: theme.space(3) },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: theme.space(3), minHeight: 36 },
+  sectionBody: { marginTop: theme.space(3) },
+  hidden: { display: 'none' },
   row: { flexDirection: 'row', gap: theme.space(1.5), alignItems: 'center' },
   // Presets and stepper share a line; a little more gap so the field is not crowded by chips.
   restRow: { gap: theme.space(2) },
-  wrap: { flexWrap: 'wrap', marginTop: theme.space(2) },
+  wrap: { flexWrap: 'wrap' },
 });

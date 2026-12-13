@@ -6,6 +6,20 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.49] - 2026-12-13
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **Settings is a list of sections that expand**: Profile, Units, Exercise photos, Rest timer, Theme, Backup and transfer, Tell me something, About. Opening one closes the other.
+- Profile opens inside Settings instead of on its own page. "Look" is now called "Theme".
+- The backup warning opens straight onto the backup section.
+
+### Fixed
+
+- After changing the theme, the theme picker no longer pops open on every later visit to Settings.
+
 ## [1.10.48] - 2026-12-13
 
 Storage schema **v8**, unchanged.
