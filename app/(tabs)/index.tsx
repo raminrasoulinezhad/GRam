@@ -95,52 +95,58 @@ export default function PlansScreen() {
           </Pressable>
         ) : null}
 
-        {plans.length === 0 && !walk ? (
-          <Empty
-            title="No training days yet"
-            hint="Each plan is one day of your week - Push, Pull, Legs, or whatever suits you. Add one below, then start it at the gym."
-          />
-        ) : null}
-
-        {plans.length > 0 ? (
-          <View style={[s.group, s.bordered]} testID="work-days">
-            <Text style={s.groupLabel}>WORK DAYS</Text>
-            {plans.map((plan) => (
-              <Card key={plan.id}>
-                <Pressable onPress={() => router.push(`/plan/${plan.id}`)}>
-                  <View style={s.planHeader}>
-                    <Text style={[s.planName, { flex: 1 }]}>{WEEKDAY_LABEL[plan.day]}</Text>
-                    <Ionicons name="chevron-forward" size={20} color={theme.color.textFaint} />
-                  </View>
-                  {plan.items.length > 0 ? (
-                    <Body style={s.preview} numberOfLines={2}>
-                      {plan.items.map((i) => exerciseName(i.exerciseId)).join(' · ')}
-                    </Body>
-                  ) : null}
-                </Pressable>
-
-                {/*
-                  * One button, because there is only one thing you come to this screen to do.
-                  *
-                  * Edit went because tapping the card already opens the editor, and a card that is
-                  * a link does not need a button saying so. Copy went because it made an unnamed
-                  * duplicate on a day that already had a plan, which is a mess to undo and was
-                  * almost never what anyone meant. Delete went to the plan's own page, where you
-                  * have the thing in front of you and can see what you are throwing away - next to
-                  * a red button on a list is the wrong place to make that decision.
-                  */}
-                <View style={s.planActions}>
-                  <Button
-                    label="Start"
-                    onPress={() => handleStart(plan.id)}
-                    style={{ flex: 1 }}
-                    testID={`start-${plan.id}`}
-                  />
+        <View style={[s.group, s.bordered]} testID="work-days">
+          <Text style={s.groupLabel}>WORK DAYS</Text>
+          {plans.length === 0 && !walk ? (
+            <Empty
+              title="No training days yet"
+              hint="Each plan is one day of your week - Push, Pull, Legs, or whatever suits you. Add one below, then start it at the gym."
+            />
+          ) : null}
+          {plans.map((plan) => (
+            <Card key={plan.id}>
+              <Pressable onPress={() => router.push(`/plan/${plan.id}`)}>
+                <View style={s.planHeader}>
+                  <Text style={[s.planName, { flex: 1 }]}>{WEEKDAY_LABEL[plan.day]}</Text>
+                  <Ionicons name="chevron-forward" size={20} color={theme.color.textFaint} />
                 </View>
-              </Card>
-            ))}
-          </View>
-        ) : null}
+                {plan.items.length > 0 ? (
+                  <Body style={s.preview} numberOfLines={2}>
+                    {plan.items.map((i) => exerciseName(i.exerciseId)).join(' · ')}
+                  </Body>
+                ) : null}
+              </Pressable>
+
+              {/*
+                * One button, because there is only one thing you come to this screen to do.
+                *
+                * Edit went because tapping the card already opens the editor, and a card that is
+                * a link does not need a button saying so. Copy went because it made an unnamed
+                * duplicate on a day that already had a plan, which is a mess to undo and was
+                * almost never what anyone meant. Delete went to the plan's own page, where you
+                * have the thing in front of you and can see what you are throwing away - next to
+                * a red button on a list is the wrong place to make that decision.
+                */}
+              <View style={s.planActions}>
+                <Button
+                  label="Start"
+                  onPress={() => handleStart(plan.id)}
+                  style={{ flex: 1 }}
+                  testID={`start-${plan.id}`}
+                />
+              </View>
+            </Card>
+          ))}
+          {/* Gone once there is nothing left to add: seven days planned, and the one walk. */}
+          {free.length > 0 || !walk ? (
+            <Button
+              label="Add to my week"
+              variant="secondary"
+              onPress={() => setAdding('what')}
+              testID="add-to-week"
+            />
+          ) : null}
+        </View>
 
         {walk ? (
           <View style={s.group} testID="single-workouts">
@@ -167,16 +173,6 @@ export default function PlansScreen() {
               </View>
             </Card>
           </View>
-        ) : null}
-
-        {/* Gone once there is nothing left to add: seven days planned, and the one walk. */}
-        {free.length > 0 || !walk ? (
-          <Button
-            label="Add to my week"
-            variant="secondary"
-            onPress={() => setAdding('what')}
-            testID="add-to-week"
-          />
         ) : null}
 
         <Button

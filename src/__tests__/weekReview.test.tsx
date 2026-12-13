@@ -92,6 +92,15 @@ describe('the Plans screen layout', () => {
 });
 
 describe('adding to the week', () => {
+  it.each([0, 2])('sits at the end of the week box, with %i days planned', async (days) => {
+    for (const day of WEEKDAYS.slice(0, days)) makePlan(day, BENCH);
+    await renderScreen(<PlansScreen />);
+    const box = within(screen.getByTestId('work-days'));
+    expect(box.getByTestId('add-to-week')).toBeTruthy();
+    const labels = box.getAllByText(/^(Start|Add to my week)$/).map((n) => n.props.children);
+    expect(labels).toEqual([...Array(days).fill('Start'), 'Add to my week']);
+  });
+
   it('asks which kind, then which day, then opens the new day', async () => {
     await renderScreen(<PlansScreen />);
     await fireEvent.press(screen.getByTestId('add-to-week'));

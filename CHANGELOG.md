@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.48] - 2026-12-13
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **"Add to my week" sits inside the week box**, after the last day.
+
 ## [1.10.47] - 2026-12-13
 
 Storage schema **v8**, unchanged.
