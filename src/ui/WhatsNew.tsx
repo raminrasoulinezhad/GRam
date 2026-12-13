@@ -20,7 +20,7 @@ export const NOTICES: Notice[] = [
     version: '1.10.30',
     title: 'New: holiday themes',
     message:
-      "On Canadian holidays GRam now wears the day's colours, from Canada Day red to Christmas green, then goes back to your own look the next day. You can turn this off in Profile, under Look.",
+      "For a week around each Canadian holiday, and at the start of each season, GRam wears its colours, then goes back to your own look. You can turn this off in Profile, under Look.",
   },
 ];
 

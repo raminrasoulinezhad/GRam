@@ -158,7 +158,8 @@ export type Settings = {
    */
   seenNotice: string | null;
   /**
-   * Whether Canadian holidays paint their own palette for the day. On by default; the chosen
+   * Whether Canadian holidays and new seasons paint their own palette for a week. On by
+   * default; the chosen
    * theme is untouched either way. See src/lib/holidays.ts.
    */
   holidayThemes: boolean;

@@ -190,8 +190,8 @@ describe('holiday palettes', () => {
     expect(mod.theme.color.bg).toBe(THEMES.chalk.colors.bg);
   });
 
-  it('goes back to the chosen theme the day after', () => {
-    jest.setSystemTime(new Date(2026, 11, 27, 9));
+  it('goes back to the chosen theme once it is over', () => {
+    jest.setSystemTime(new Date(2026, 11, 28, 9));
     const mod = launch({ storage: fakeStorage({ 'gram-theme': 'chalk' }) });
 
     expect(mod.theme.holiday).toBeNull();

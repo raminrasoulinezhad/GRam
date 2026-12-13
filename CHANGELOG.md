@@ -6,6 +6,18 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.45] - 2026-12-13
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **Holiday colours last a week** instead of a day. Halloween and Christmas stay the week leading up to them.
+
+### Added
+
+- **A theme for each season.** Spring, Summer, Autumn and Winter each paint the first week of their season, starting on its first day. The existing holiday colours switch turns these off too.
+
 ## [1.10.44] - 2026-12-13
 
 Storage schema **v8**, unchanged.

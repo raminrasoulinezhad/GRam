@@ -69,7 +69,7 @@ export type ThemeId =
   | 'canadian';
 
 /**
- * The palettes painted on Canadian holidays, over whatever theme is chosen. They are not in
+ * The palettes painted for Canadian holidays and the first week of each season, over whatever theme is chosen. They are not in
  * the picker: they come and go with the calendar (see src/lib/holidays.ts). Canada Day uses
  * the Canadian theme above rather than a copy of it.
  */
@@ -84,7 +84,11 @@ export type HolidayThemeId =
   | 'thanksgiving'
   | 'halloween'
   | 'remembrance'
-  | 'christmas';
+  | 'christmas'
+  | 'spring'
+  | 'summer'
+  | 'autumn'
+  | 'winter';
 
 export type ThemeMeta = {
   id: ThemeId | HolidayThemeId;
@@ -511,7 +515,7 @@ export const HOLIDAY_THEMES: Record<HolidayThemeId, ThemeMeta> = {
   easter: {
     id: 'easter',
     name: 'Easter',
-    blurb: 'Lilac and spring pastels, Good Friday to Easter Monday.',
+    blurb: 'Lilac and spring pastels, from Good Friday.',
     light: true,
     colors: {
       bg: '#FAF7FF',
@@ -682,6 +686,94 @@ export const HOLIDAY_THEMES: Record<HolidayThemeId, ThemeMeta> = {
       onAccent: '#1A0505',
       onDanger: '#2A0A0A',
       ramp: ['#15291E', '#1D4F6B', '#2D80A6', '#5DB6D6', '#F0A92E', '#E2503A'],
+    },
+  },
+  spring: {
+    id: 'spring',
+    name: 'Spring',
+    blurb: 'Cherry blossom on new leaves.',
+    light: true,
+    colors: {
+      bg: '#F4FAF1',
+      surface: '#FFFFFF',
+      surfaceAlt: '#E6F3DF',
+      border: '#C6DFBB',
+      text: '#14240F',
+      textDim: '#42583A',
+      textFaint: '#5F7556',
+      accent: '#BE2E7A',
+      accentDim: '#F6CFE3',
+      danger: '#991B1B',
+      warn: '#A14A07',
+      onAccent: '#FFFFFF',
+      onDanger: '#FFFFFF',
+      ramp: ['#E4EBE0', '#9DC6E0', '#4B9BC4', '#C9962A', '#D6621F', '#BC2F2A'],
+    },
+  },
+  summer: {
+    id: 'summer',
+    name: 'Summer',
+    blurb: 'Lake blue on warm sand.',
+    light: true,
+    colors: {
+      bg: '#FFFAEE',
+      surface: '#FFFFFF',
+      surfaceAlt: '#FBF0D6',
+      border: '#EBD9AE',
+      text: '#1B2430',
+      textDim: '#4A5563',
+      textFaint: '#6B7280',
+      accent: '#0B6E99',
+      accentDim: '#C2E6F3',
+      danger: '#B91C1C',
+      warn: '#B45309',
+      onAccent: '#FFFFFF',
+      onDanger: '#FFFFFF',
+      ramp: ['#F0E9D8', '#9BCBE0', '#3F97BF', '#D39A22', '#DA6420', '#C0302A'],
+    },
+  },
+  autumn: {
+    id: 'autumn',
+    name: 'Autumn',
+    blurb: 'Maple red on bark.',
+    light: false,
+    colors: {
+      bg: '#170E0C',
+      surface: '#231714',
+      surfaceAlt: '#2E1F1B',
+      border: '#48312B',
+      text: '#F9EEE8',
+      textDim: '#CBAEA3',
+      textFaint: '#9F8277',
+      accent: '#F0764A',
+      accentDim: '#6E2A14',
+      danger: '#FDA4AF',
+      warn: '#FDE047',
+      onAccent: '#1C0A04',
+      onDanger: '#2A0A0A',
+      ramp: ['#2B1E1A', '#35566B', '#4B829C', '#86B3BE', '#EBA23C', '#DB4A2B'],
+    },
+  },
+  winter: {
+    id: 'winter',
+    name: 'Winter',
+    blurb: 'Ice blue on a long night.',
+    light: false,
+    colors: {
+      bg: '#0A1420',
+      surface: '#122030',
+      surfaceAlt: '#1A2B3E',
+      border: '#2A4058',
+      text: '#EEF6FC',
+      textDim: '#A5BCD0',
+      textFaint: '#7790A6',
+      accent: '#7DD3FC',
+      accentDim: '#1B4F70',
+      danger: '#F87171',
+      warn: '#FBBF24',
+      onAccent: '#06202F',
+      onDanger: '#2A0A0A',
+      ramp: ['#182636', '#2B4A86', '#4674B8', '#84AEDD', '#F2A93B', '#EC5A45'],
     },
   },
 };

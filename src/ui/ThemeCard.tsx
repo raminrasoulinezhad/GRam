@@ -85,13 +85,13 @@ export function ThemeCard() {
       {themeAppliesImmediately ? (
         <>
           <View style={[s.line, { marginTop: theme.space(3) }]}>
-            <Text style={[s.label, { flex: 1 }]}>HOLIDAY COLOURS</Text>
+            <Text style={[s.label, { flex: 1 }]}>HOLIDAY AND SEASON COLOURS</Text>
             <Chip label="On" active={holidays} onPress={() => setHolidays(true)} testID="holiday-themes-on" />
             <Chip label="Off" active={!holidays} onPress={() => setHolidays(false)} testID="holiday-themes-off" />
           </View>
           {theme.holiday ? (
             <Dim style={s.hint} testID="holiday-themes-hint">
-              Today: {theme.holiday.name}.
+              Showing now: {theme.holiday.name}.
             </Dim>
           ) : null}
         </>
