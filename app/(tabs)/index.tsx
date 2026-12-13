@@ -1,18 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import { exerciseName } from '@/catalog';
 import { countLoggedSets } from '@/analytics/volume';
 import { isPlanStale, weeksSince } from '@/analytics/planReview';
 import { relativeTime } from '@/lib/format';
-import { WEEKDAYS, WEEKDAY_LABEL, WEEKDAY_SHORT, type Weekday } from '@/store/types';
+import { WEEKDAYS, WEEKDAY_LABEL, type Weekday } from '@/store/types';
 import { resumableSession, useStore } from '@/store/useStore';
-import { Body, Button, Card, Chip, Dim, Empty, Screen } from '@/ui/components';
+import { Body, Button, Card, Dim, Empty, Screen } from '@/ui/components';
+import { Sheet } from '@/ui/Sheet';
 import { WeekReview } from '@/ui/WeekReview';
 import { useStartWalk } from '@/ui/useStartWalk';
-import { formatClock } from '@/lib/format';
-import { formatIncline, formatSpeed, partSpan, walkMinutes, walkSeconds } from '@/lib/walk';
 import { theme } from '@/ui/theme';
 
 export default function PlansScreen() {
@@ -27,13 +26,8 @@ export default function PlansScreen() {
   const activeWalk = useStore((s) => s.activeWalk);
   const addWalk = useStore((s) => s.addWalk);
   const startWalk = useStartWalk();
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (!activeWalk) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [activeWalk]);
+  /** Which question the Add sheet is on, or null while it is closed. */
+  const [adding, setAdding] = useState<'what' | 'day' | null>(null);
 
   /*
    * Derived from the sessions rather than looked up by the pointer, so a workout outlives
@@ -45,7 +39,14 @@ export default function PlansScreen() {
   const free = WEEKDAYS.filter((d) => !used.has(d));
 
   function handleCreate(day: Weekday) {
+    setAdding(null);
     router.push(`/plan/${createPlan(day)}`);
+  }
+
+  function handleAddWalk() {
+    setAdding(null);
+    addWalk();
+    router.push('/walk' as Href);
   }
 
   /*
@@ -96,51 +97,6 @@ export default function PlansScreen() {
           </Pressable>
         ) : null}
 
-        {walk ? (
-          <Card style={[s.walkCard, activeWalk ? s.walkLive : undefined]}>
-            <Pressable
-              onPress={() => router.push((activeWalk ? '/walk-run' : '/walk') as Href)}
-              testID="open-walk"
-              style={s.walkOpen}
-            >
-              <View style={s.planHeader}>
-                <View style={s.walkText}>
-                  {activeWalk ? <Text style={s.resumeLabel}>WALK IN PROGRESS</Text> : null}
-                  <Text style={s.planName}>Weird walking</Text>
-                  <Dim>
-                    {activeWalk
-                      ? `${formatClock(
-                          Math.min(
-                            walkSeconds(activeWalk.parts),
-                            (now - activeWalk.startedAt) / 1000,
-                          ),
-                        )} of ${formatClock(walkSeconds(activeWalk.parts))}`
-                      : `${walkMinutes(walk.parts)} min · ${walk.parts.length} part${walk.parts.length === 1 ? '' : 's'}`}
-                  </Dim>
-                </View>
-                <Ionicons name="chevron-forward" size={20} color={theme.color.textFaint} />
-              </View>
-              <Body style={s.preview} numberOfLines={2}>
-                {(activeWalk ?? walk).parts
-                  .slice(0, 2)
-                  .map(
-                    (p, i) =>
-                      `${partSpan((activeWalk ?? walk).parts, i)} · ${formatIncline(p.incline)} · ${formatSpeed(p.speedMph)}`,
-                  )
-                  .join('  ·  ')}
-              </Body>
-            </Pressable>
-            <View style={s.walkActions}>
-              <Button
-                label={activeWalk ? 'Resume' : 'Start'}
-                onPress={() => void startWalk()}
-                style={{ flex: 1 }}
-                testID="start-walk"
-              />
-            </View>
-          </Card>
-        ) : null}
-
         {plans.length === 0 && !walk ? (
           <Empty
             title="No training days yet"
@@ -148,110 +104,109 @@ export default function PlansScreen() {
           />
         ) : null}
 
-        {plans.map((plan) => (
-          <Card key={plan.id}>
-            <Pressable onPress={() => router.push(`/plan/${plan.id}`)}>
-              <View style={s.planHeader}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.planName}>{WEEKDAY_LABEL[plan.day]}</Text>
-                  <Dim>
-                    {plan.items.length} exercise{plan.items.length === 1 ? '' : 's'} ·{' '}
-                    {plan.items.reduce((n, i) => n + i.templates.length, 0)} sets · updated{' '}
-                    {relativeTime(plan.updatedAt)}
-                  </Dim>
+        {plans.length > 0 ? (
+          <View style={[s.group, s.bordered]} testID="work-days">
+            <Text style={s.groupLabel}>WORK DAYS</Text>
+            {plans.map((plan) => (
+              <Card key={plan.id}>
+                <Pressable onPress={() => router.push(`/plan/${plan.id}`)}>
+                  <View style={s.planHeader}>
+                    <Text style={[s.planName, { flex: 1 }]}>{WEEKDAY_LABEL[plan.day]}</Text>
+                    <Ionicons name="chevron-forward" size={20} color={theme.color.textFaint} />
+                  </View>
+                  {plan.items.length > 0 ? (
+                    <Body style={s.preview} numberOfLines={2}>
+                      {plan.items.map((i) => exerciseName(i.exerciseId)).join(' · ')}
+                    </Body>
+                  ) : null}
+                </Pressable>
+
+                {/*
+                  * A plan left alone for a month gets a mark, and the mark opens a page about that
+                  * plan rather than doing anything to it.
+                  *
+                  * Not the warning triangle and not the danger colour - those belong to the backup
+                  * warning, where something really is at risk. Nothing is wrong with an old plan;
+                  * you are only leaving progress on the table. Spending the same alarm on both
+                  * teaches people to ignore the serious one.
+                  *
+                  * A sibling of the card's Pressable rather than a child, because a button inside a
+                  * button is invalid HTML under react-native-web - see nestedControls.test.tsx.
+                  */}
+                {isPlanStale(plan, Date.now()) ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push(`/replan/${plan.id}`)}
+                    testID={`replan-${plan.id}`}
+                    style={s.staleRow}
+                  >
+                    <Ionicons name="sparkles-outline" size={16} color={theme.color.warn} />
+                    <Text style={s.staleLabel}>
+                      Unchanged for {weeksSince(plan.updatedAt, Date.now())} weeks. See what to change
+                    </Text>
+                    <Ionicons name="chevron-forward" size={14} color={theme.color.warn} />
+                  </Pressable>
+                ) : null}
+
+                {/*
+                  * One button, because there is only one thing you come to this screen to do.
+                  *
+                  * Edit went because tapping the card already opens the editor, and a card that is
+                  * a link does not need a button saying so. Copy went because it made an unnamed
+                  * duplicate on a day that already had a plan, which is a mess to undo and was
+                  * almost never what anyone meant. Delete went to the plan's own page, where you
+                  * have the thing in front of you and can see what you are throwing away - next to
+                  * a red button on a list is the wrong place to make that decision.
+                  */}
+                <View style={s.planActions}>
+                  <Button
+                    label="Start"
+                    onPress={() => handleStart(plan.id)}
+                    style={{ flex: 1 }}
+                    testID={`start-${plan.id}`}
+                  />
+                </View>
+              </Card>
+            ))}
+          </View>
+        ) : null}
+
+        {walk ? (
+          <View style={s.group} testID="single-workouts">
+            <Text style={s.groupLabel}>SINGLE WORKOUTS</Text>
+            <Card style={activeWalk ? s.walkLive : undefined}>
+              <Pressable
+                onPress={() => router.push((activeWalk ? '/walk-run' : '/walk') as Href)}
+                testID="open-walk"
+                style={s.planHeader}
+              >
+                <View style={s.walkText}>
+                  {activeWalk ? <Text style={s.resumeLabel}>WALK IN PROGRESS</Text> : null}
+                  <Text style={s.planName}>Weird walking</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={20} color={theme.color.textFaint} />
-              </View>
-              {plan.items.length > 0 ? (
-                <Body style={s.preview} numberOfLines={2}>
-                  {plan.items.map((i) => exerciseName(i.exerciseId)).join(' · ')}
-                </Body>
-              ) : null}
-            </Pressable>
-
-            {/*
-              * A plan left alone for a month gets a mark, and the mark opens a page about that
-              * plan rather than doing anything to it.
-              *
-              * Not the warning triangle and not the danger colour - those belong to the backup
-              * warning, where something really is at risk. Nothing is wrong with an old plan;
-              * you are only leaving progress on the table. Spending the same alarm on both
-              * teaches people to ignore the serious one.
-              *
-              * A sibling of the card's Pressable rather than a child, because a button inside a
-              * button is invalid HTML under react-native-web - see nestedControls.test.tsx.
-              */}
-            {isPlanStale(plan, Date.now()) ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push(`/replan/${plan.id}`)}
-                testID={`replan-${plan.id}`}
-                style={s.staleRow}
-              >
-                <Ionicons name="sparkles-outline" size={16} color={theme.color.warn} />
-                <Text style={s.staleLabel}>
-                  Unchanged for {weeksSince(plan.updatedAt, Date.now())} weeks. See what to change
-                </Text>
-                <Ionicons name="chevron-forward" size={14} color={theme.color.warn} />
               </Pressable>
-            ) : null}
-
-            {/*
-              * One button, because there is only one thing you come to this screen to do.
-              *
-              * Edit went because tapping the card already opens the editor, and a card that is
-              * a link does not need a button saying so. Copy went because it made an unnamed
-              * duplicate on a day that already had a plan, which is a mess to undo and was
-              * almost never what anyone meant. Delete went to the plan's own page, where you
-              * have the thing in front of you and can see what you are throwing away - next to
-              * a red button on a list is the wrong place to make that decision.
-              */}
-            <View style={s.planActions}>
-              <Button
-                label="Start"
-                onPress={() => handleStart(plan.id)}
-                style={{ flex: 1 }}
-                testID={`start-${plan.id}`}
-              />
-            </View>
-          </Card>
-        ))}
-
-        {/*
-          * Adding a day, not naming one. Every weekday is offered and the ones already in the
-          * week are shown as taken rather than hidden - a week with a gap on Thursday should
-          * make that gap visible, and a disabled chip does that where an absent one would not.
-          */}
-        <View style={s.addRow} testID="add-day">
-          <Text style={s.addLabel}>{free.length > 0 ? 'ADD A DAY' : 'YOUR WEEK'}</Text>
-          <View style={s.dayChips}>
-            {WEEKDAYS.map((day) => {
-              const existing = plans.find((p) => p.day === day);
-              return (
-                <Chip
-                  key={day}
-                  label={WEEKDAY_SHORT[day]}
-                  active={existing !== undefined}
-                  // A day already in the week opens it rather than doing nothing. Every day is
-                  // always shown, so a gap on Thursday is visible - which a missing chip would
-                  // not be, and the gap is the thing worth seeing.
-                  onPress={
-                    existing ? () => router.push(`/plan/${existing.id}`) : () => handleCreate(day)
-                  }
-                  testID={`add-${day}`}
-                  // Seven across one row. Wrapping put Sunday on a line of its own, which made
-                  // a seven-day week look like a five-day one at a glance.
-                  compact
+              <View style={s.planActions}>
+                <Button
+                  label={activeWalk ? 'Resume' : 'Start'}
+                  onPress={() => void startWalk()}
+                  style={{ flex: 1 }}
+                  testID="start-walk"
                 />
-              );
-            })}
+              </View>
+            </Card>
           </View>
-          <Dim>
-            {free.length > 0
-              ? 'Tap a free day to plan it, or a planned one to open it.'
-              : 'Every day of the week has a plan.'}
-          </Dim>
-        </View>
+        ) : null}
+
+        {/* Gone once there is nothing left to add: seven days planned, and the one walk. */}
+        {free.length > 0 || !walk ? (
+          <Button
+            label="Add to my week"
+            variant="secondary"
+            onPress={() => setAdding('what')}
+            testID="add-to-week"
+          />
+        ) : null}
 
         <Button
           label="Start an empty workout"
@@ -260,80 +215,84 @@ export default function PlansScreen() {
         />
 
         <WeekReview />
+      </ScrollView>
 
-        {walk ? null : (
-          <View style={s.addRow} testID="add-walk">
-            <Text style={s.addLabel}>ADD A WALK</Text>
+      {adding === 'what' ? (
+        <Sheet title="What are you adding?" onClose={() => setAdding(null)} testID="add-sheet">
+          <View style={s.choices}>
             <Button
-              label="Add Weird walking"
+              label="Day plan"
               variant="secondary"
-              onPress={() => {
-                addWalk();
-                router.push('/walk' as Href);
-              }}
+              disabled={free.length === 0}
+              onPress={() => setAdding('day')}
+              testID="add-day-plan"
+            />
+            <Dim>
+              {free.length > 0
+                ? 'A list of exercises for one day of the week.'
+                : 'Every day of the week has a plan.'}
+            </Dim>
+            <Button
+              label="Single workout: Weird walking"
+              variant="secondary"
+              disabled={walk !== null}
+              onPress={handleAddWalk}
               testID="add-walk-button"
             />
-            <Dim>One walk, above your days. It is not a weekday.</Dim>
+            <Dim>
+              {walk ? 'Already in your week.' : 'One treadmill walk, not tied to a weekday.'}
+            </Dim>
           </View>
-        )}
-      </ScrollView>
+        </Sheet>
+      ) : null}
+
+      {adding === 'day' ? (
+        <Sheet title="Which day?" onClose={() => setAdding(null)} testID="add-day-sheet">
+          <View style={s.choices}>
+            {free.map((day) => (
+              <Button
+                key={day}
+                label={WEEKDAY_LABEL[day]}
+                variant="secondary"
+                onPress={() => handleCreate(day)}
+                testID={`add-${day}`}
+              />
+            ))}
+          </View>
+        </Sheet>
+      ) : null}
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
   content: { padding: theme.space(4), gap: theme.space(3), paddingBottom: theme.space(12) },
-  sectionLabel: {
-    color: theme.color.textFaint,
-    fontSize: theme.font.tiny,
-    fontWeight: '800',
-    letterSpacing: 1,
-    marginBottom: theme.space(2),
-  },
-  addRow: {
-    gap: theme.space(2),
+  group: { gap: theme.space(3) },
+  // The frame is what says the week's days belong together, apart from the single workouts.
+  bordered: {
     padding: theme.space(3),
-    backgroundColor: theme.color.surface,
     borderWidth: 1,
-    borderColor: theme.color.border,
-    borderRadius: theme.radius.md,
+    borderColor: theme.color.textFaint,
+    borderRadius: theme.radius.lg,
   },
-  addLabel: {
+  groupLabel: {
     color: theme.color.textFaint,
     fontSize: theme.font.tiny,
     fontWeight: '800',
     letterSpacing: 1,
   },
-  dayChips: { flexDirection: 'row', gap: theme.space(1) },
-  addInput: {
-    flex: 1,
-    // Without this an <input> keeps its ~200px intrinsic width on web and overflows the row.
-    minWidth: 0,
-    color: theme.color.text,
-    fontSize: theme.font.body,
-    paddingVertical: theme.space(2),
-  },
+  choices: { gap: theme.space(2) },
   resume: {
     flexDirection: 'row',
     alignItems: 'center',
     borderColor: theme.color.accent,
     backgroundColor: theme.color.accentDim,
   },
-  // Colour only. The row form above is for a label beside a chevron. Putting the walk's
-  // Resume button in that row shoves it past the right edge of the phone.
-  walkCard: { width: '100%', maxWidth: '100%', alignSelf: 'stretch' },
   walkLive: {
     borderColor: theme.color.accent,
     backgroundColor: theme.color.accentDim,
   },
-  walkOpen: { width: '100%', maxWidth: '100%' },
   walkText: { flex: 1, minWidth: 0 },
-  walkActions: {
-    flexDirection: 'row',
-    width: '100%',
-    maxWidth: '100%',
-    marginTop: theme.space(3),
-  },
   resumeLabel: {
     color: theme.color.accent,
     fontSize: theme.font.tiny,

@@ -6,6 +6,15 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.44] - 2026-12-13
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **My week has two groups.** Work days come first, in one frame, each showing only its name and its exercises. Single workouts (Weird walking) follow, showing only the name.
+- **One button, "Add to my week",** asks whether you are adding a day plan or a single workout. It replaces the row of weekdays and the separate walk button.
+
 ## [1.10.38] - 2026-12-09
 
 Storage schema **v8**, unchanged.

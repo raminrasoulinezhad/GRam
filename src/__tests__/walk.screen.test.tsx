@@ -26,6 +26,7 @@ describe('Weird walking on My week', () => {
   it('stays off the week until it is added, then sits there with a start', async () => {
     await renderScreen(<PlansScreen />);
     expect(screen.queryByText('Weird walking')).toBeNull();
+    await fireEvent.press(screen.getByTestId('add-to-week'));
     await fireEvent.press(screen.getByTestId('add-walk-button'));
     expect(store().walk?.parts).toHaveLength(1);
     expect(mockRouter.push).toHaveBeenCalledWith('/walk');

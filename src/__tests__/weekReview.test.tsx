@@ -1,8 +1,9 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { renderScreen, suggestionFor } from '@/test-utils';
 import { useStore } from '@/store/useStore';
 import { TRAINING_GROUPS } from '@/analytics/balance';
-import type { Weekday } from '@/store/types';
+import { exerciseName } from '@/catalog';
+import { WEEKDAYS, type Weekday } from '@/store/types';
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 
@@ -58,40 +59,74 @@ describe('a workout with nothing recorded', () => {
 });
 
 describe('the Plans screen layout', () => {
-  it('puts the day picker after the plans, not above them', async () => {
+  it('groups the days first and the single workouts after them', async () => {
+    store().addWalk();
     makePlan('monday', BENCH);
     await renderScreen(<PlansScreen />);
 
-    expect(screen.getByTestId('add-day')).toBeTruthy();
-    expect(screen.getByTestId('week-review')).toBeTruthy();
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf('WORK DAYS')).toBeGreaterThan(-1);
+    expect(tree.indexOf('SINGLE WORKOUTS')).toBeGreaterThan(tree.indexOf('WORK DAYS'));
   });
 
-  it('offers every weekday, and shows the taken ones rather than hiding them', async () => {
-    // A gap on Thursday should be visible; a missing chip would not show it.
+  it('names the day and its exercises, with no counts and no dates', async () => {
     makePlan('monday', BENCH);
     await renderScreen(<PlansScreen />);
+    const day = within(screen.getByTestId('work-days'));
 
-    for (const day of ['monday', 'thursday', 'sunday']) {
-      expect(screen.getByTestId(`add-${day}`)).toBeTruthy();
-    }
+    expect(day.getByText('Monday')).toBeTruthy();
+    expect(day.getByText(exerciseName(BENCH))).toBeTruthy();
+    expect(day.queryByText(/sets|updated|\d exercise/)).toBeNull();
   });
 
-  it('creates the day that was tapped, and opens it', async () => {
+  it('shows only the name of the walk', async () => {
+    store().addWalk();
     await renderScreen(<PlansScreen />);
+    const single = within(screen.getByTestId('single-workouts'));
+
+    expect(single.getByText('Weird walking')).toBeTruthy();
+    expect(single.queryByText(/min|mph|part/)).toBeNull();
+  });
+});
+
+describe('adding to the week', () => {
+  it('asks which kind, then which day, then opens the new day', async () => {
+    await renderScreen(<PlansScreen />);
+    await fireEvent.press(screen.getByTestId('add-to-week'));
+    await fireEvent.press(screen.getByTestId('add-day-plan'));
     await fireEvent.press(screen.getByTestId('add-thursday'));
 
     expect(store().plans.map((p) => p.day)).toEqual(['thursday']);
     expect(mockRouter.push).toHaveBeenCalledWith(`/plan/${store().plans[0].id}`);
+    expect(screen.queryByTestId('add-day-sheet')).toBeNull();
   });
 
-  it('says so once the whole week is planned', async () => {
-    for (const day of ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const) {
-      makePlan(day, BENCH);
-    }
+  it('offers only the days that are free', async () => {
+    makePlan('monday', BENCH);
     await renderScreen(<PlansScreen />);
+    await fireEvent.press(screen.getByTestId('add-to-week'));
+    await fireEvent.press(screen.getByTestId('add-day-plan'));
 
-    expect(screen.getByTestId('add-day')).toBeTruthy();
-    expect(screen.getByText('Every day of the week has a plan.')).toBeTruthy();
+    expect(screen.queryByTestId('add-monday')).toBeNull();
+    expect(screen.getByTestId('add-sunday')).toBeTruthy();
+  });
+
+  it('will not add a second walk over the one already there', async () => {
+    store().addWalk();
+    const walk = store().walk;
+    await renderScreen(<PlansScreen />);
+    await fireEvent.press(screen.getByTestId('add-to-week'));
+    await fireEvent.press(screen.getByTestId('add-walk-button'));
+
+    expect(store().walk).toBe(walk);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it('goes away once every day and the walk are in', async () => {
+    for (const day of WEEKDAYS) makePlan(day, BENCH);
+    store().addWalk();
+    await renderScreen(<PlansScreen />);
+    expect(screen.queryByTestId('add-to-week')).toBeNull();
   });
 });
 
