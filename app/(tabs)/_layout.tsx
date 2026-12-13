@@ -64,6 +64,7 @@ export default function TabsLayout() {
 function HeaderButtons() {
   return (
     <View style={s.buttons}>
+      <HeaderButton icon="notifications-outline" label="Notifications" href="/notifications" />
       <HeaderButton icon="settings-outline" label="Settings" href="/settings" />
     </View>
   );

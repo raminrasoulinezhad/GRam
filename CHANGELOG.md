@@ -6,6 +6,18 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.47] - 2026-12-13
+
+Storage schema **v8**, unchanged.
+
+### Added
+
+- **Notifications**, behind the bell beside the gear: a list of text notes about your week, such as a muscle no day trains. Tap one to act on it, or close it to ignore it.
+
+### Changed
+
+- The "Your week" box and the "Unchanged for 9 weeks" line left My week. Both are notifications now.
+
 ## [1.10.46] - 2026-12-13
 
 Storage schema **v8**, unchanged.

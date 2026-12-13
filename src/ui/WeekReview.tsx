@@ -4,21 +4,21 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { exerciseName, getExercise } from '@/catalog';
 import {
-  DAYS_PER_WEEK_TARGET,
   GROUP_LABEL,
   GROUP_MUSCLES,
   plansMissing,
   reviewWeek,
-  type GroupCoverage,
   type TrainingGroup,
 } from '@/analytics/balance';
 import { WEEKDAY_LABEL } from '@/store/types';
 import { useStore } from '@/store/useStore';
-import { Body, Button, Card, Dim, H2 } from './components';
+import { Body, Dim } from './components';
 import { ExerciseList } from './ExerciseList';
 import { theme } from './theme';
 
 /**
+ * The notifications about the week as a whole, with the sheet that acts on them.
+ *
  * Whether the week's plans add up to a balanced week, and what to do about it if not.
  *
  * Nothing else in the app looks across plans. A lifter can happily write three push days and
@@ -53,27 +53,7 @@ export function WeekReview() {
 
   return (
     <>
-      <Card testID="week-review">
-        <View style={s.header}>
-          <View style={{ flex: 1 }}>
-            <H2>Your week</H2>
-            <Dim>
-              {review.covered.length} of {review.coverage.length} muscle groups trained{' '}
-              {DAYS_PER_WEEK_TARGET}× across different days
-            </Dim>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Review again"
-            testID="week-review-refresh"
-            hitSlop={10}
-            onPress={clearIgnored}
-            style={s.refresh}
-          >
-            <Ionicons name="refresh" size={16} color={theme.color.accent} />
-          </Pressable>
-        </View>
-
+      <View testID="week-review">
         {review.tooFewDays !== null ? (
           /*
            * Nothing else is worth saying yet. "Twice, on different days" is part of the
@@ -81,63 +61,56 @@ export function WeekReview() {
            * exercise choice can change that. Listing eight identical unfixable gaps underneath
            * would bury the one thing that actually needs doing.
            */
-          <View style={[s.issue, s.blocking]} testID="week-issue-days">
-            <View style={s.issueHead}>
-              <Ionicons name="calendar-outline" size={16} color={theme.color.warn} />
-              <Text style={s.issueTitle}>Add another training day</Text>
-              <Text style={s.issueCount}>
-                {review.tooFewDays.have}/{review.tooFewDays.need} days
-              </Text>
-            </View>
-            <Dim style={{ marginTop: theme.space(1) }}>
-              {review.tooFewDays.have === 0
-                ? 'A week needs at least two plans before any muscle can be trained on two different days.'
-                : 'One plan is one day. A second plan is what lets a muscle be trained twice a week, which is where the balance rules start.'}
-            </Dim>
-            <View style={s.issueActions}>
-              <Button
-                label="Add a plan"
-                testID="add-plan-day"
-                style={{ flex: 1 }}
-                onPress={() => router.push(`/plan/${createPlan()}`)}
-              />
-            </View>
-            <Dim style={{ marginTop: theme.space(2), fontStyle: 'italic' }}>
-              Muscle-by-muscle advice appears once you have two days.
-            </Dim>
-          </View>
+          <Note
+            testID="week-issue-days"
+            text={
+              review.tooFewDays.have === 0
+                ? 'Your week has no day plans yet. It takes two before any muscle can be trained on two different days.'
+                : 'Your week has one day plan. A second one lets a muscle be trained twice a week, which is where the balance advice starts.'
+            }
+            action="Add a day"
+            actionID="add-plan-day"
+            onPress={() => router.push(`/plan/${createPlan()}`)}
+          />
         ) : review.balanced ? (
-          <View style={s.ok} testID="week-review-balanced">
-            <Ionicons name="checkmark-circle" size={18} color={theme.color.accent} />
-            <Body style={{ flex: 1, color: theme.color.accent }}>
-              {review.dismissed.length > 0
-                ? 'Nothing outstanding. Some advice is dismissed; tap refresh to bring it back.'
-                : 'Every muscle group is trained at least twice a week, on different days.'}
-            </Body>
-          </View>
+          <Note
+            testID="week-review-balanced"
+            text={
+              review.dismissed.length > 0
+                ? 'Nothing else to do for this week.'
+                : 'Your week is balanced. Every muscle group is trained at least twice, on different days.'
+            }
+          />
         ) : (
           review.issues.map((issue) => (
-            <Issue
+            <Note
               key={issue.group}
-              issue={issue}
-              onFix={() => setFixing(issue.group)}
-              onIgnore={() => ignoreGroup(issue.group)}
+              testID={`week-issue-${issue.group}`}
+              text={
+                issue.planIds.length === 0
+                  ? `${GROUP_LABEL[issue.group]}: no day plan trains it as a primary muscle.`
+                  : `${GROUP_LABEL[issue.group]}: only ${issue.planNames.join(', ')} trains it. It needs ${issue.shortBy} more day.`
+              }
+              action="Choose an exercise"
+              actionID={`fix-${issue.group}`}
+              onPress={() => setFixing(issue.group)}
+              dismissLabel={`Ignore ${GROUP_LABEL[issue.group]}`}
+              dismissID={`ignore-${issue.group}`}
+              onDismiss={() => ignoreGroup(issue.group)}
             />
           ))
         )}
 
         {review.tooFewDays === null && review.dismissed.length > 0 ? (
-          <Dim style={{ marginTop: theme.space(3) }} testID="week-review-dismissed">
-            Dismissed: {review.dismissed.map((d) => GROUP_LABEL[d.group]).join(', ')}
-          </Dim>
+          <Note
+            testID="week-review-dismissed"
+            text={`Ignored: ${review.dismissed.map((d) => GROUP_LABEL[d.group]).join(', ')}.`}
+            action="Bring back"
+            actionID="week-review-refresh"
+            onPress={clearIgnored}
+          />
         ) : null}
-
-        <Dim style={{ marginTop: theme.space(3) }}>
-          Balanced means each group is the <Text style={s.em}>primary</Text> muscle of an exercise
-          in at least {DAYS_PER_WEEK_TARGET} different plans. Assistance work does not count: a
-          week whose only triceps work is bench press is not a week that trains triceps.
-        </Dim>
-      </Card>
+      </View>
 
       {/* Step one: which exercise. Step two: which day. */}
       {fixing !== null ? (
@@ -247,81 +220,72 @@ function trainsGroup(exerciseId: string, group: TrainingGroup): boolean {
   return exercise.primaryMuscles.some((m) => GROUP_MUSCLES[group].includes(m));
 }
 
-function Issue({
-  issue,
-  onFix,
-  onIgnore,
+/** One notification: a line of text, what tapping it does, and a way to be rid of it. */
+export function Note({
+  text,
+  action,
+  actionID,
+  onPress,
+  dismissLabel,
+  dismissID,
+  onDismiss,
+  testID,
 }: {
-  issue: GroupCoverage;
-  onFix: () => void;
-  onIgnore: () => void;
+  text: string;
+  action?: string;
+  actionID?: string;
+  onPress?: () => void;
+  dismissLabel?: string;
+  dismissID?: string;
+  onDismiss?: () => void;
+  testID?: string;
 }) {
-  const days = issue.planIds.length;
   return (
-    <View style={s.issue} testID={`week-issue-${issue.group}`}>
-      <View style={s.issueHead}>
-        <Ionicons name="alert-circle" size={16} color={theme.color.warn} />
-        <Text style={s.issueTitle}>{GROUP_LABEL[issue.group]}</Text>
-        <Text style={s.issueCount}>
-          {days}/{DAYS_PER_WEEK_TARGET} days
-        </Text>
-      </View>
-      <Dim style={{ marginTop: theme.space(1) }}>
-        {days === 0
-          ? 'No plan trains it as a primary muscle.'
-          : `Only ${issue.planNames.join(', ')} trains it. It needs ${issue.shortBy} more day.`}
-      </Dim>
-      <View style={s.issueActions}>
-        <Button label="Fix" onPress={onFix} testID={`fix-${issue.group}`} style={{ flex: 1 }} />
-        <Button
-          label="Ignore"
-          variant="secondary"
-          onPress={onIgnore}
-          testID={`ignore-${issue.group}`}
-        />
-      </View>
+    <View style={s.note} testID={testID}>
+      {onPress ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onPress}
+          testID={actionID}
+          style={({ pressed }) => [s.noteText, pressed && { opacity: 0.6 }]}
+        >
+          <Body>{text}</Body>
+          <Text style={s.noteAction}>{action}</Text>
+        </Pressable>
+      ) : (
+        <Body style={s.noteText}>{text}</Body>
+      )}
+      {onDismiss ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={dismissLabel}
+          hitSlop={12}
+          onPress={onDismiss}
+          testID={dismissID}
+        >
+          <Ionicons name="close" size={20} color={theme.color.textFaint} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space(2) },
-  refresh: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: theme.color.border,
-  },
-  ok: {
+  note: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space(2),
-    marginTop: theme.space(3),
+    alignItems: 'flex-start',
+    gap: theme.space(3),
+    paddingVertical: theme.space(3),
+    borderBottomWidth: 1,
+    borderBottomColor: theme.color.border,
   },
-  em: { fontWeight: '800', color: theme.color.textDim },
-  issue: {
-    marginTop: theme.space(3),
-    padding: theme.space(3),
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: theme.color.border,
+  noteText: { flex: 1 },
+  noteAction: {
+    color: theme.color.accent,
+    fontSize: theme.font.small,
+    fontWeight: '700',
+    marginTop: theme.space(1),
   },
-  /** The one issue with no Ignore button: it is a precondition, not an opinion. */
-  blocking: { borderColor: theme.color.warn },
-  issueHead: { flexDirection: 'row', alignItems: 'center', gap: theme.space(2) },
-  issueTitle: { flex: 1, color: theme.color.text, fontSize: theme.font.body, fontWeight: '700' },
-  issueCount: {
-    color: theme.color.warn,
-    fontSize: theme.font.tiny,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  issueActions: { flexDirection: 'row', gap: theme.space(2), marginTop: theme.space(3) },
 
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' },
   sheet: {

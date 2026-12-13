@@ -15,6 +15,8 @@ jest.mock('expo-router', () => ({
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const PlansScreen = require('../../app/(tabs)/index').default;
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const NotificationsScreen = require('../../app/notifications').default;
 
 const BENCH = 'Barbell_Bench_Press_-_Medium_Grip';
 const SQUAT = 'Barbell_Squat';
@@ -132,7 +134,7 @@ describe('adding to the week', () => {
 
 describe('too few days to be balanced', () => {
   it('is the only advice shown when there are no plans', async () => {
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
     expect(screen.getByTestId('week-issue-days')).toBeTruthy();
     // Eight identical unfixable gaps underneath would bury the one thing to do.
     expect(screen.queryByTestId('week-issue-chest')).toBeNull();
@@ -140,7 +142,7 @@ describe('too few days to be balanced', () => {
 
   it('is still shown for a single plan, however complete', async () => {
     makePlan('monday', ...TRAINING_GROUPS.map(suggestionFor));
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
     expect(screen.getByTestId('week-issue-days')).toBeTruthy();
     expect(screen.queryByTestId('week-review-balanced')).toBeNull();
   });
@@ -148,14 +150,14 @@ describe('too few days to be balanced', () => {
   it('cannot be ignored', async () => {
     // It is a precondition, not an opinion.
     makePlan('monday', BENCH);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
     expect(screen.getByTestId('week-issue-days')).toBeTruthy();
     expect(screen.queryByTestId('ignore-days')).toBeNull();
   });
 
   it('creates a plan and opens it', async () => {
     makePlan('monday', BENCH);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
 
     await fireEvent.press(screen.getByTestId('add-plan-day'));
     expect(store().plans).toHaveLength(2);
@@ -166,7 +168,7 @@ describe('too few days to be balanced', () => {
   it('gives way to the muscle advice once there are two days', async () => {
     makePlan('monday', BENCH);
     makePlan('wednesday', SQUAT);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
 
     expect(screen.queryByTestId('week-issue-days')).toBeNull();
     expect(screen.getByTestId('week-issue-chest')).toBeTruthy();
@@ -175,7 +177,7 @@ describe('too few days to be balanced', () => {
 
 describe('the week review', () => {
   it('explains itself before there are any plans', async () => {
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
     expect(screen.getByTestId('week-review')).toBeTruthy();
     expect(screen.queryByTestId('week-issue-chest')).toBeNull();
   });
@@ -183,7 +185,7 @@ describe('the week review', () => {
   it('raises an issue for every group the week misses', async () => {
     makePlan('monday', BENCH);
     makePlan('wednesday', SQUAT);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
 
     // One chest day is not two, and most groups are not trained at all.
     expect(screen.getByTestId('week-issue-chest')).toBeTruthy();
@@ -195,7 +197,7 @@ describe('the week review', () => {
     const picks = TRAINING_GROUPS.map(suggestionFor);
     makePlan('monday', ...picks);
     makePlan('tuesday', ...picks);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
 
     expect(screen.getByTestId('week-review-balanced')).toBeTruthy();
     expect(screen.queryByTestId('week-issue-chest')).toBeNull();
@@ -204,7 +206,7 @@ describe('the week review', () => {
   it('drops advice the user ignores, and remembers the choice', async () => {
     makePlan('monday', BENCH);
     makePlan('wednesday', SQUAT);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
 
     await fireEvent.press(screen.getByTestId('ignore-biceps'));
 
@@ -217,7 +219,7 @@ describe('the week review', () => {
   it('lists what has been dismissed rather than hiding it', async () => {
     makePlan('monday', BENCH);
     makePlan('wednesday', SQUAT);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
     await fireEvent.press(screen.getByTestId('ignore-biceps'));
 
     expect(screen.getByTestId('week-review-dismissed')).toBeTruthy();
@@ -226,7 +228,7 @@ describe('the week review', () => {
   it('brings dismissed advice back on a re-review', async () => {
     makePlan('monday', BENCH);
     makePlan('wednesday', SQUAT);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
 
     await fireEvent.press(screen.getByTestId('ignore-biceps'));
     expect(screen.queryByTestId('week-issue-biceps')).toBeNull();
@@ -242,7 +244,7 @@ describe('fixing an issue from the review', () => {
   const twoDays = async () => {
     makePlan('monday', BENCH);
     makePlan('wednesday', SQUAT);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
   };
 
   it('opens the exercise list rather than deciding for the user', async () => {
@@ -359,17 +361,6 @@ describe('fixing an issue from the review', () => {
 });
 
 describe('what a plan card offers', () => {
-  const WEEK = 7 * 86_400_000;
-
-  /** Ages a plan by rewriting updatedAt, which is what the staleness mark reads. */
-  function age(planId: string, weeks: number) {
-    useStore.setState((s) => ({
-      plans: s.plans.map((p) =>
-        p.id === planId ? { ...p, updatedAt: Date.now() - weeks * WEEK } : p,
-      ),
-    }));
-  }
-
   it('offers Start and nothing else', async () => {
     // Edit went because tapping the card opens the editor; Copy went because it made an unnamed
     // duplicate on a day that already had a plan; Delete moved to the plan's own page.
@@ -390,32 +381,51 @@ describe('what a plan card offers', () => {
     expect(mockRouter.push).toHaveBeenCalledWith(expect.stringMatching(/^\/session\//));
   });
 
+  it('leaves the advice to the notifications page', async () => {
+    makePlan('monday', BENCH);
+    await renderScreen(<PlansScreen />);
+    expect(screen.queryByTestId('week-review')).toBeNull();
+  });
+});
+
+describe('a plan nobody has touched in a while', () => {
+  const WEEK = 7 * 86_400_000;
+
+  /** Ages a plan by rewriting updatedAt, which is what the staleness mark reads. */
+  function age(planId: string, weeks: number) {
+    useStore.setState((s) => ({
+      plans: s.plans.map((p) =>
+        p.id === planId ? { ...p, updatedAt: Date.now() - weeks * WEEK } : p,
+      ),
+    }));
+  }
+
   it('leaves a recently changed plan unmarked', async () => {
     const id = makePlan('monday', BENCH);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
     expect(screen.queryByTestId(`replan-${id}`)).toBeNull();
   });
 
   it('still leaves it unmarked at three weeks', async () => {
     const id = makePlan('monday', BENCH);
     age(id, 3);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
     expect(screen.queryByTestId(`replan-${id}`)).toBeNull();
   });
 
   it('marks a plan untouched for a month, and says how long', async () => {
     const id = makePlan('monday', BENCH);
     age(id, 9);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
 
     expect(screen.getByTestId(`replan-${id}`)).toBeTruthy();
-    expect(screen.getByText(/Unchanged for 9 weeks/)).toBeTruthy();
+    expect(screen.getByText(/Monday: unchanged for 9 weeks/)).toBeTruthy();
   });
 
   it('opens the review page rather than changing anything', async () => {
     const id = makePlan('monday', BENCH);
     age(id, 9);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
 
     const before = JSON.stringify(store().plans);
     await fireEvent.press(screen.getByTestId(`replan-${id}`));
@@ -428,7 +438,7 @@ describe('what a plan card offers', () => {
     const old = makePlan('monday', BENCH);
     const fresh = makePlan('wednesday', SQUAT);
     age(old, 9);
-    await renderScreen(<PlansScreen />);
+    await renderScreen(<NotificationsScreen />);
 
     expect(screen.getByTestId(`replan-${old}`)).toBeTruthy();
     expect(screen.queryByTestId(`replan-${fresh}`)).toBeNull();
