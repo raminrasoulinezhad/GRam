@@ -6,6 +6,15 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.46] - 2026-12-13
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **Settings has its own button**, the gear at the top right of every tab. It holds units, exercise media, the rest timer, Look, backups, feedback, About and Erase.
+- **Profile is a page inside Settings** and no longer a tab: your name, totals and body measurements.
+
 ## [1.10.45] - 2026-12-13
 
 Storage schema **v8**, unchanged.

@@ -194,9 +194,9 @@ through the actual app to confirm.
 **The only things that erase your data:**
 - Uninstalling the app, or removing it from the iPhone home screen
 - Android Settings → Apps → GRam → Storage → Clear storage
-- Tapping "Erase all data" in the app's Profile tab
+- Tapping "Erase all data" in the app's Settings
 
-**Before any of those, export a backup.** **Profile → Backup and transfer → Export** saves a
+**Before any of those, export a backup.** **Settings → Backup and transfer → Export** saves a
 `GRam` folder holding everything; **Import** puts it back. On iPhone, "Save to Files" keeps it
 somewhere that deleting the app cannot reach.
 
@@ -206,7 +206,7 @@ iOS copies the icon into the home-screen shortcut when you add it, and never rea
 a new icon never reaches a shortcut that already exists. The only way to update it is to remove
 and re-add, which on iOS also deletes the app's storage. So:
 
-1. **Profile → Backup and transfer → Export**, and Save to Files.
+1. **Settings → Backup and transfer → Export**, and Save to Files.
 2. Long-press the icon → Remove App → Delete.
 3. Open the site in Safari → Share → Add to Home Screen.
 4. Open it and tap **Import**.

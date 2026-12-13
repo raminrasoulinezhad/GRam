@@ -25,7 +25,8 @@ const ExerciseScreen = require('../../app/exercise/[id]').default;
 const HistoryTab = require('../../app/(tabs)/history').default;
 const BodyTab = require('../../app/(tabs)/body').default;
 const PlansTab = require('../../app/(tabs)/index').default;
-const ProfileTab = require('../../app/(tabs)/profile').default;
+const ProfilePage = require('../../app/profile').default;
+const SettingsPage = require('../../app/settings').default;
 /* eslint-enable @typescript-eslint/no-var-requires */
 
 const store = () => useStore.getState();
@@ -142,7 +143,7 @@ describe('a history full of exercises the catalog dropped', () => {
   });
 
   it('draws the profile, milestones and all', async () => {
-    await renderScreen(<ProfileTab />);
+    await renderScreen(<ProfilePage />);
     expect(screen.toJSON()).not.toBeNull();
   });
 });
@@ -217,7 +218,13 @@ describe('names long enough to break a layout', () => {
 
   it('renders a profile whose owner typed a novel into the name field', async () => {
     store().updateProfile({ displayName: 'y'.repeat(5000) });
-    await renderScreen(<ProfileTab />);
+    await renderScreen(<ProfilePage />);
+    expect(screen.toJSON()).not.toBeNull();
+  });
+
+  it('renders the settings that link to it', async () => {
+    store().updateProfile({ displayName: 'y'.repeat(5000) });
+    await renderScreen(<SettingsPage />);
     expect(screen.toJSON()).not.toBeNull();
   });
 });

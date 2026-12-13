@@ -19,13 +19,19 @@ import { useViewportHeight } from '@/ui/useViewportHeight';
 import { useThemeSync } from '@/ui/useThemeSync';
 import { theme } from '@/ui/theme';
 
+/*
+ * Keeps the tabs underneath any page the app is reloaded on. Changing the theme reloads Settings,
+ * and an installed app has no browser back button, so without this there would be no way out.
+ */
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default function RootLayout() {
   // At the root so the backup file tracks the data, not whichever screen happens to be open.
   useAutoBackup();
   useDropboxBackup();
   // Keeps the layout inside the space the on-screen keyboard leaves.
   useViewportHeight();
-  // Records which builds this device has run, for Profile > About.
+  // Records which builds this device has run, for Settings > About.
   useVersionLog();
   // Closes workouts left open on an earlier day, so none is stranded as "in progress".
   useSessionRecovery();
@@ -60,6 +66,8 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+            <Stack.Screen name="profile" options={{ title: 'Profile' }} />
             <Stack.Screen name="plan/[id]" options={{ title: 'Edit plan' }} />
             <Stack.Screen name="session/[id]" options={{ title: 'Workout' }} />
             <Stack.Screen name="exercise/[id]" options={{ title: 'Exercise' }} />

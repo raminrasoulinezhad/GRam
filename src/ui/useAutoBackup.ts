@@ -13,7 +13,7 @@ import {
  * Keeps the chosen backup file up to date on its own.
  *
  * Mounted once at the app root. It watches the data, not the screens, so a set logged in the
- * middle of a workout reaches the file whether or not anyone visits Profile afterwards - which
+ * middle of a workout reaches the file whether or not anyone visits Settings afterwards - which
  * is the entire point: a backup you have to remember to take is one you will not have when you
  * need it.
  *
@@ -23,7 +23,7 @@ import {
  *
  * If permission to the file has lapsed - the browser drops it between sessions, and getting it
  * back needs a click - auto-export switches itself off rather than throwing a dialog at someone
- * mid-set. The Profile card then says so and offers to pick the file again.
+ * mid-set. The Settings card then says so and offers to pick the file again.
  */
 const DEBOUNCE_MS = 2_000;
 

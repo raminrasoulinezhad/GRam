@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { countLoggedSets } from '@/analytics/volume';
 import { staleness, stalenessMessage } from '@/store/backup';
 import { selectSessions, useStore } from '@/store/useStore';
@@ -17,7 +17,7 @@ import { theme } from './theme';
  *
  * So it interrupts where interrupting is free: at the top of the app, whenever it is open.
  *
- * The condition is `urgent` rather than `due`, and the difference matters. Profile's backup card
+ * The condition is `urgent` rather than `due`, and the difference matters. Settings' backup card
  * already mentions a dozen unsaved sets quietly, in the place you would go to act on it. This is
  * the louder one, and it is reserved for the cases worth breaking into what you were doing:
  * never backed up at all, a week of unsaved training, or forty sets. Anything more talkative
@@ -64,7 +64,7 @@ export function BackupReminder() {
       <Pressable
         accessibilityRole="button"
         testID="backup-banner-go"
-        onPress={() => router.push('/profile')}
+        onPress={() => router.navigate('/settings' as Href)}
         style={s.action}
       >
         <Text style={s.actionLabel}>Export</Text>

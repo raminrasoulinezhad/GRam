@@ -149,14 +149,14 @@ Verify before installing on a phone:
 
 ```bash
 U=https://your-site.netlify.app
-for p in / /manifest.json /sw.js /icons/icon-192.png /body /profile; do
+for p in / /manifest.json /sw.js /icons/icon-192.png /body /settings; do
   printf "%-24s %s\n" "$p" "$(curl -s -o /dev/null -w '%{http_code}  %{content_type}' "$U$p")"
 done
 ```
 
 Expect `200` for all of them. `sw.js` must come back as `application/javascript` and
 `manifest.json` as `application/json`; a host serving either as `text/plain` will silently break
-installation. `/body` and `/profile` returning the 2.8 KB shell rather than a 404 is what proves
+installation. `/body` and `/settings` returning the 2.8 KB shell rather than a 404 is what proves
 the rewrite works.
 
 ### Custom subdomain, with DNS on Cloudflare
@@ -236,7 +236,7 @@ Only these:
 Export a backup first and every one of those is recoverable — see
 [QUICKSTART.md](QUICKSTART.md).
 - Offloading the app on iOS
-- Tapping **Erase all data** in the app's own Profile tab
+- Tapping **Erase all data** in the app's own Settings
 
 Normal updates, OTA or APK, never do.
 

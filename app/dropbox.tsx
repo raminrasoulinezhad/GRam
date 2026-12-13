@@ -19,7 +19,7 @@ export default function DropboxReturnScreen() {
         return;
       }
       await saveToDropbox();
-      router.replace('/profile');
+      router.replace('/settings');
     })();
   }, [code, error]);
 
@@ -29,7 +29,7 @@ export default function DropboxReturnScreen() {
       {failed ? (
         <>
           <Dim testID="dropbox-failed">Dropbox was not connected. Nothing was changed.</Dim>
-          <Button label="Back to profile" onPress={() => router.replace('/profile')} />
+          <Button label="Back to settings" onPress={() => router.replace('/settings')} />
         </>
       ) : (
         <Dim>Connecting to Dropbox…</Dim>

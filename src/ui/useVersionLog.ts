@@ -10,7 +10,7 @@ import { useStore } from '@/store/useStore';
  * icon problem it took several rounds to establish that the device was running a version from
  * weeks earlier; a log the user can read out settles that in one glance.
  *
- * Recorded once per version, on first launch of it. Shown in Profile > About.
+ * Recorded once per version, on first launch of it. Shown in Settings > About.
  *
  * WAITS FOR HYDRATION, AND THAT IS THE IMPORTANT PART
  * This is the only thing in the app that writes to the store purely because the app opened.

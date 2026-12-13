@@ -196,7 +196,7 @@ When you do want to redo it:
 
 ### The feedback box needs one setting that is not in this repo
 
-Profile has a note box that posts to Netlify Forms. The form itself is declared as a hidden
+Settings has a note box that posts to Netlify Forms. The form itself is declared as a hidden
 `<form name="gram-feedback">` in [`public/index.html`](../public/index.html). Netlify finds
 forms by parsing the *deployed* HTML, so it has to be in the document rather than only in React.
 `scripts/build-web.mjs` fails the build if an export stops carrying it, and

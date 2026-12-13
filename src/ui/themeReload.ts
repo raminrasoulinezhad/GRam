@@ -6,7 +6,7 @@ import { Platform, type NativeScrollEvent, type NativeSyntheticEvent, type Scrol
  *
  * Changing the palette has to restart the app - the stylesheets were built at import and cannot
  * be repainted (see theme.ts). Left alone that restart is loud: the logo screen plays, and the
- * Profile page comes back at the top, several screens above the picker you just tapped. You
+ * Settings page comes back at the top, several screens above the picker you just tapped. You
  * chose a colour and got thrown out of the page.
  *
  * So the reload carries two things across it - "this was deliberate" and "you were here" - and

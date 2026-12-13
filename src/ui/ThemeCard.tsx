@@ -15,7 +15,7 @@ import { reloadApp } from './useThemeSync';
  *
  * A FIELD, NOT A LIST
  * The nine palettes used to sit open on the page. That was 769px on an 812px phone - a whole
- * screen, and a third of the Profile page - for a setting most people touch twice ever. It is
+ * screen, and a third of the settings page - for a setting most people touch twice ever. It is
  * now the same control as date of birth, height and weight: one line saying what is selected,
  * and a sheet behind it. The page lost about 680px.
  *

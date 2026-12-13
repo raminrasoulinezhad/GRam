@@ -40,7 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
    * This used to be kilograms, overwritten once on first launch by whatever the phone's region
    * implied - which meant the unit depended on a setting most people have never looked at, and
    * a device reporting metric handed a pounds lifter kilograms. A fixed default is predictable,
-   * and changing it is two taps in Profile. An existing install keeps whatever it has: the
+   * and changing it is two taps in Settings. An existing install keeps whatever it has: the
    * stored settings are spread over these defaults, so this only ever decides a first launch.
    */
   unit: 'lb',

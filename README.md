@@ -88,7 +88,7 @@ handing it over, so the server holds only the times and a push address, and dele
 walk ends.
 
 **Can I back it up, or move it to another phone?**
-Yes. **Profile → Backup and transfer → Export** writes a `GRam` folder holding every plan,
+Yes. **Settings → Backup and transfer → Export** writes a `GRam` folder holding every plan,
 workout and setting. Keep it in Files or iCloud; **Import** reads it back. That is also how you
 move an install: export, remove the app, add it again, import.
 
@@ -110,7 +110,7 @@ Yes, once it's installed. That's the point.
 **What actually deletes my data?**
 Export a backup first and none of this matters. Otherwise: removing the app from your home
 screen, clearing your browser storage, or tapping
-**Erase all data** in the Profile tab.
+**Erase all data** in Settings.
 
 ---
 

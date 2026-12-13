@@ -4,7 +4,7 @@ import { useStore } from '@/store/useStore';
 import { BackupReminder } from '@/ui/BackupReminder';
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  router: { push: jest.fn(), navigate: jest.fn(), replace: jest.fn(), back: jest.fn() },
   Stack: { Screen: () => null },
   useLocalSearchParams: () => ({}),
 }));
@@ -15,6 +15,7 @@ jest.mock('expo-router', () => ({
  */
 const mockRouter = jest.requireMock('expo-router').router as {
   push: jest.Mock;
+  navigate: jest.Mock;
   replace: jest.Mock;
   back: jest.Mock;
 };
@@ -56,7 +57,7 @@ describe('the backup warning', () => {
   });
 
   it('stays quiet about one session never backed up', async () => {
-    // Under the bar on purpose. This is the loud warning; Profile's card handles the quiet case.
+    // Under the bar on purpose. This is the loud warning; Settings' card handles the quiet case.
     record(4);
     await renderScreen(<BackupReminder />);
     expect(screen.queryByTestId('backup-banner')).toBeNull();
@@ -83,11 +84,11 @@ describe('the backup warning', () => {
     expect(screen.queryByTestId('backup-banner')).toBeNull();
   });
 
-  it('sends you to Profile, where the export button is', async () => {
+  it('sends you to Settings, where the export button is', async () => {
     record(20);
     await renderScreen(<BackupReminder />);
     await fireEvent.press(screen.getByTestId('backup-banner-go'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/profile');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/settings');
   });
 
   it('can be dismissed, and stays dismissed for the rest of the session', async () => {

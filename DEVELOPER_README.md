@@ -16,7 +16,7 @@ npx expo start     # dev server; scan the QR with Expo Go
 
 ```
 app/                        expo-router routes — the file tree IS the navigation tree
-  (tabs)/                   Plans · Exercises · Body · History · Profile
+  (tabs)/                   My week · Exercises · Body · History
   plan/[id]                 plan editor
   session/[id]              the active workout — the screen that matters
   exercise/[id]             how-to page
@@ -126,7 +126,7 @@ isn't being applied and refreshing inside the app would break.
 
 > ⚠️ **Changing the URL is a fresh install.** Browser storage is per-origin, so moving from
 > `x.netlify.app` to `gram.example.com` means re-adding the home-screen icon, and the new
-> address starts empty. Export a backup from the old one first (**Profile → Backup and
+> address starts empty. Export a backup from the old one first (**Settings → Backup and
 > transfer**) and import it at the new one. Still, settle the address before logging real
 > training — it is one less thing to remember.
 

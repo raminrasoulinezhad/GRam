@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router';
+import { Tabs, router, type Href } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { theme } from '@/ui/theme';
 
 export default function TabsLayout() {
@@ -10,6 +11,7 @@ export default function TabsLayout() {
         headerTintColor: theme.color.text,
         headerTitleStyle: { fontWeight: '800', fontSize: 20 },
         headerShadowVisible: false,
+        headerRight: () => <HeaderButtons />,
         tabBarStyle: {
           backgroundColor: theme.color.surface,
           borderTopColor: theme.color.border,
@@ -54,13 +56,43 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="time" color={color} size={size} />,
         }}
       />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ color, size }) => <Ionicons name="person" color={color} size={size} />,
-        }}
-      />
     </Tabs>
   );
 }
+
+/** The top right of every tab. */
+function HeaderButtons() {
+  return (
+    <View style={s.buttons}>
+      <HeaderButton icon="settings-outline" label="Settings" href="/settings" />
+    </View>
+  );
+}
+
+function HeaderButton({
+  icon,
+  label,
+  href,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  href: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => router.push(href as Href)}
+      testID={`open${href.replace('/', '-')}`}
+      style={({ pressed }) => [s.button, pressed && { opacity: 0.6 }]}
+    >
+      <Ionicons name={icon} size={24} color={theme.color.text} />
+    </Pressable>
+  );
+}
+
+const s = StyleSheet.create({
+  buttons: { flexDirection: 'row', paddingRight: theme.space(2) },
+  // 44px square: the smallest target a thumb hits reliably.
+  button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+});
