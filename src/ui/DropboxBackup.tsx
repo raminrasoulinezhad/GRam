@@ -17,7 +17,7 @@ export function DropboxBackup() {
 
   return (
     <View style={s.box} testID="dropbox-backup">
-      <Text style={s.title}>{connected ? 'Dropbox backup is on' : 'Back up to Dropbox'}</Text>
+      <Text style={s.title}>Dropbox</Text>
       <Bullets
         items={
           connected
@@ -93,15 +93,16 @@ function StatusLine({ saving, lastOk, failed }: { saving: boolean; lastOk: numbe
 const s = StyleSheet.create({
   status: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space(2), marginBottom: theme.space(2) },
   actions: { flexDirection: 'row', gap: theme.space(2) },
+  // The same frame as the Local part under it in BackupCard.
   box: {
-    marginTop: theme.space(4),
-    paddingTop: theme.space(3),
-    borderTopWidth: 1,
-    borderTopColor: theme.color.border,
+    padding: theme.space(3),
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.color.border,
   },
   title: {
     color: theme.color.text,
-    fontSize: theme.font.small,
+    fontSize: theme.font.h3,
     fontWeight: '800',
     marginBottom: theme.space(2),
   },

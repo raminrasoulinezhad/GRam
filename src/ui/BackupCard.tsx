@@ -36,7 +36,7 @@ import {
 import { useStore } from '@/store/useStore';
 import { formatDate } from '@/lib/format';
 import { canPickFile, copyText, exportText, pickTextFile } from '@/lib/transfer';
-import { Body, Button, Card, Dim, H2 } from './components';
+import { Body, Button, Dim } from './components';
 import { useConfirm } from './confirm';
 import { Bullets, DropboxBackup } from './DropboxBackup';
 import { theme } from './theme';
@@ -302,12 +302,7 @@ export function BackupCard() {
 
   return (
     <>
-      <Card testID="backup-card">
-        <H2>Backup and transfer</H2>
-        <Dim style={{ marginTop: theme.space(1) }}>
-          Your data lives only on this device. A backup is one file: {BACKUP_FILENAME}.
-        </Dim>
-
+      <View testID="backup-card" style={s.parts}>
         {reminder !== null ? (
           <View
             style={[s.reminder, stale.urgent && s.reminderUrgent]}
@@ -324,130 +319,124 @@ export function BackupCard() {
           </View>
         ) : null}
 
-        <View style={s.stats} testID="backup-stats">
-          <Stat label="Plans" value={String(current.plans)} />
-          <Stat label="Workouts" value={String(current.sessions)} />
-          <Stat label="Sets logged" value={String(current.loggedSets)} />
-        </View>
-        {current.from !== null && current.to !== null ? (
-          <Dim>
-            {formatDate(current.from)} to {formatDate(current.to)}
-          </Dim>
-        ) : null}
-
-        <View style={s.actions}>
-          <Button
-            label="Export"
-            testID="export-backup"
-            style={{ flex: 1 }}
-            onPress={() => void handleExport()}
-          />
-          {canPickFile() ? (
-            <Button
-              label="Import"
-              variant="secondary"
-              testID="import-backup"
-              onPress={() => void handleImport()}
-            />
-          ) : null}
-        </View>
-
-        {note !== null ? (
-          <View style={s.note} testID="backup-note">
-            <Ionicons name="checkmark-circle" size={16} color={theme.color.accent} />
-            <Dim style={{ flex: 1, color: theme.color.accent }}>{note}</Dim>
-          </View>
-        ) : null}
-
-        {error !== null ? (
-          <View style={[s.note, s.errorNote]} testID="backup-error">
-            <Ionicons name="alert-circle" size={16} color={theme.color.danger} />
-            <Dim style={{ flex: 1, color: theme.color.danger }}>{error}</Dim>
-          </View>
-        ) : null}
-
-        {/*
-         * Automatic export, where the browser allows it.
-         *
-         * The File System Access API is the only sanctioned way for a web page to keep writing
-         * to a file the user picked - and it exists in Chrome and Edge on desktop, and nowhere
-         * else. Not Safari, on any platform, and not Chrome on Android. So on the iPhone this
-         * app is mostly used from, this section is absent and the reminder above is what stands
-         * in for it. Saying that plainly beats offering a switch that quietly does nothing.
-         */}
-        <View style={s.auto} testID="auto-export">
-          {!autoSupported ? (
-            <>
-              <Text style={s.moveTitle}>Where exports go</Text>
-              <View testID="auto-export-unsupported">
-                <Bullets
-                  items={[
-                    'Save to the same folder each time; it replaces the old copy.',
-                    'Safari cannot save on its own. Use Dropbox below for that.',
-                  ]}
-                />
-              </View>
-            </>
-          ) : backupRecord.autoExport ? (
-            <>
-              <View style={s.autoOn}>
-                <Ionicons name="sync-circle" size={18} color={theme.color.accent} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.autoTitle}>Auto-export is on</Text>
-                  <Dim>{target ?? 'Your folder'} updates after every change.</Dim>
-                </View>
-              </View>
-              <View style={s.actions}>
-                <Button
-                  label="Change file"
-                  variant="secondary"
-                  testID="auto-export-change"
-                  onPress={() => void handleArmAutoExport()}
-                />
-                <Button
-                  label="Turn off"
-                  variant="secondary"
-                  testID="auto-export-off"
-                  onPress={() => void handleDisarmAutoExport()}
-                />
-              </View>
-            </>
-          ) : (
-            <>
-              <Text style={s.moveTitle}>Hands-free backups</Text>
-              <Bullets
-                items={[
-                  'Pick a folder once.',
-                  'It updates after every change.',
-                  'A synced folder keeps a copy off this device.',
-                ]}
-              />
-              <Button
-                label="Choose a file and turn on"
-                testID="auto-export-on"
-                onPress={() => void handleArmAutoExport()}
-              />
-            </>
-          )}
-        </View>
-
         <DropboxBackup />
 
-        {/*
-         * The reason this feature exists, spelled out where someone about to delete their app
-         * will read it. Steps 1 and 3 are buttons here; step 2 is the one thing no web app can
-         * do for itself - iOS has no API to remove or add its own home-screen icon.
-         */}
-        <View style={s.move} testID="backup-move-guide">
-          <Text style={s.moveTitle}>New install or new icon?</Text>
-          <Body style={s.step}>1. Export and save to Files.</Body>
-          <Body style={s.step}>2. Remove the app, add it again from Safari.</Body>
-          <Body style={s.step}>3. Open it and tap Import.</Body>
-          <Dim style={{ marginTop: theme.space(2) }}>Normal updates never touch your data.</Dim>
+        <View style={s.part} testID="local-backup">
+          <Text style={s.partTitle}>Local</Text>
+          <Dim>
+            Your data lives only on this device. A backup is one file: {BACKUP_FILENAME}.
+          </Dim>
+
+          <View style={s.actions}>
+            <Button
+              label="Export"
+              testID="export-backup"
+              style={{ flex: 1 }}
+              onPress={() => void handleExport()}
+            />
+            {canPickFile() ? (
+              <Button
+                label="Import"
+                variant="secondary"
+                testID="import-backup"
+                onPress={() => void handleImport()}
+              />
+            ) : null}
+          </View>
+
+          {note !== null ? (
+            <View style={s.note} testID="backup-note">
+              <Ionicons name="checkmark-circle" size={16} color={theme.color.accent} />
+              <Dim style={{ flex: 1, color: theme.color.accent }}>{note}</Dim>
+            </View>
+          ) : null}
+
+          {error !== null ? (
+            <View style={[s.note, s.errorNote]} testID="backup-error">
+              <Ionicons name="alert-circle" size={16} color={theme.color.danger} />
+              <Dim style={{ flex: 1, color: theme.color.danger }}>{error}</Dim>
+            </View>
+          ) : null}
+
+          {/*
+           * Automatic export, where the browser allows it.
+           *
+           * The File System Access API is the only sanctioned way for a web page to keep writing
+           * to a file the user picked - and it exists in Chrome and Edge on desktop, and nowhere
+           * else. Not Safari, on any platform, and not Chrome on Android. So on the iPhone this
+           * app is mostly used from, this section is absent and the reminder above is what stands
+           * in for it. Saying that plainly beats offering a switch that quietly does nothing.
+           */}
+          <View style={s.auto} testID="auto-export">
+            {!autoSupported ? (
+              <>
+                <Text style={s.moveTitle}>Where exports go</Text>
+                <View testID="auto-export-unsupported">
+                  <Bullets
+                    items={[
+                      'Save to the same folder each time; it replaces the old copy.',
+                      'Safari cannot save on its own. Use Dropbox above for that.',
+                    ]}
+                  />
+                </View>
+              </>
+            ) : backupRecord.autoExport ? (
+              <>
+                <View style={s.autoOn}>
+                  <Ionicons name="sync-circle" size={18} color={theme.color.accent} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.autoTitle}>Auto-export is on</Text>
+                    <Dim>{target ?? 'Your folder'} updates after every change.</Dim>
+                  </View>
+                </View>
+                <View style={s.actions}>
+                  <Button
+                    label="Change file"
+                    variant="secondary"
+                    testID="auto-export-change"
+                    onPress={() => void handleArmAutoExport()}
+                  />
+                  <Button
+                    label="Turn off"
+                    variant="secondary"
+                    testID="auto-export-off"
+                    onPress={() => void handleDisarmAutoExport()}
+                  />
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={s.moveTitle}>Hands-free backups</Text>
+                <Bullets
+                  items={[
+                    'Pick a folder once.',
+                    'It updates after every change.',
+                    'A synced folder keeps a copy off this device.',
+                  ]}
+                />
+                <Button
+                  label="Choose a file and turn on"
+                  testID="auto-export-on"
+                  onPress={() => void handleArmAutoExport()}
+                />
+              </>
+            )}
+          </View>
+
+          {/*
+           * The reason this feature exists, spelled out where someone about to delete their app
+           * will read it. Steps 1 and 3 are buttons here; step 2 is the one thing no web app can
+           * do for itself - iOS has no API to remove or add its own home-screen icon.
+           */}
+          <View style={s.move} testID="backup-move-guide">
+            <Text style={s.moveTitle}>New install or new icon?</Text>
+            <Body style={s.step}>1. Export and save to Files.</Body>
+            <Body style={s.step}>2. Remove the app, add it again from Safari.</Body>
+            <Body style={s.step}>3. Open it and tap Import.</Body>
+            <Dim style={{ marginTop: theme.space(2) }}>Normal updates never touch your data.</Dim>
+          </View>
         </View>
-      </Card>
-
-
+      </View>
     </>
   );
 }
@@ -482,39 +471,25 @@ export function describeImport(current: BackupSummary, backup: ParsedBackup): st
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={s.stat}>
-      <Text style={s.statValue}>{value}</Text>
-      <Text style={s.statLabel}>{label}</Text>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  stats: { flexDirection: 'row', gap: theme.space(2), marginVertical: theme.space(3) },
-  stat: {
-    flex: 1,
-    padding: theme.space(2.5),
+  parts: { gap: theme.space(3) },
+  part: {
+    padding: theme.space(3),
     borderRadius: theme.radius.md,
-    backgroundColor: theme.color.surfaceAlt,
     borderWidth: 1,
     borderColor: theme.color.border,
   },
-  statValue: { color: theme.color.text, fontSize: theme.font.h2, fontWeight: '800' },
-  statLabel: {
-    color: theme.color.textFaint,
-    fontSize: theme.font.tiny,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    marginTop: 2,
+  partTitle: {
+    color: theme.color.text,
+    fontSize: theme.font.h3,
+    fontWeight: '800',
+    marginBottom: theme.space(2),
   },
-  actions: { flexDirection: 'row', gap: theme.space(2), marginTop: theme.space(1) },
+  actions: { flexDirection: 'row', gap: theme.space(2), marginTop: theme.space(3) },
   reminder: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: theme.space(2),
-    marginTop: theme.space(3),
     padding: theme.space(3),
     borderRadius: theme.radius.md,
     backgroundColor: theme.color.surfaceAlt,

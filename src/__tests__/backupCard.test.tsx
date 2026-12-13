@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { cancelDialog, confirmDialog, renderScreen } from '@/test-utils';
 import { useStore } from '@/store/useStore';
 import { buildBackup, serialiseBackup, summarise } from '@/store/backup';
@@ -40,15 +40,13 @@ beforeEach(() => {
   store().resetAll();
 });
 
-describe('what the card reports', () => {
-  it('counts the data actually on the device', async () => {
+describe('what the card shows', () => {
+  it('keeps the local backup in its own part, and shows no counts', async () => {
     trainedUser();
     await renderScreen(<BackupCard />);
 
-    const summary = summarise(store().exportState());
-    expect(summary.plans).toBe(1);
-    expect(summary.loggedSets).toBeGreaterThan(0);
-    expect(screen.getByTestId('backup-stats')).toBeTruthy();
+    expect(within(screen.getByTestId('local-backup')).getByTestId('export-backup')).toBeTruthy();
+    expect(screen.queryByText('Sets logged')).toBeNull();
   });
 
   it('explains the move it exists for', async () => {

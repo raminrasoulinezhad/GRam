@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.50] - 2026-12-13
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **Backup and transfer has two parts, Dropbox and Local.** The counts of plans, workouts and sets, and the dates under them, are gone.
+
 ## [1.10.49] - 2026-12-13
 
 Storage schema **v8**, unchanged.
