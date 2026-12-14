@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.54] - 2026-12-13
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **Day cards on My week have no Start button.** Tap a day to open it, and start it from there.
+
 ## [1.10.53] - 2026-12-13
 
 Storage schema **v8**, unchanged.

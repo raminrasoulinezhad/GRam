@@ -97,8 +97,8 @@ describe('adding to the week', () => {
     await renderScreen(<PlansScreen />);
     const box = within(screen.getByTestId('work-days'));
     expect(box.getByTestId('add-to-week')).toBeTruthy();
-    const labels = box.getAllByText(/^(Start|Add to my week)$/).map((n) => n.props.children);
-    expect(labels).toEqual([...Array(days).fill('Start'), 'Add to my week']);
+    const labels = box.getAllByText(/^(Monday|Tuesday|Add to my week)$/).map((n) => n.props.children);
+    expect(labels).toEqual([...['Monday', 'Tuesday'].slice(0, days), 'Add to my week']);
   });
 
   it('asks only which day, then opens it', async () => {
@@ -374,24 +374,16 @@ describe('fixing an issue from the review', () => {
 });
 
 describe('what a plan card offers', () => {
-  it('offers Start and nothing else', async () => {
-    // Edit went because tapping the card opens the editor; Copy went because it made an unnamed
-    // duplicate on a day that already had a plan; Delete moved to the plan's own page.
+  it('opens the plan, and offers no other button', async () => {
+    // Start, Edit, Copy and Delete have all been here. They live on the plan's own page.
     const id = makePlan('monday', BENCH);
     await renderScreen(<PlansScreen />);
 
-    expect(screen.getByTestId(`start-${id}`)).toBeTruthy();
-    expect(screen.queryByText('Edit')).toBeNull();
-    expect(screen.queryByText('Copy')).toBeNull();
-    expect(screen.queryByText('Delete')).toBeNull();
-  });
-
-  it('starts the workout from the card', async () => {
-    const id = makePlan('monday', BENCH);
-    await renderScreen(<PlansScreen />);
-
-    await fireEvent.press(screen.getByTestId(`start-${id}`));
-    expect(mockRouter.push).toHaveBeenCalledWith(expect.stringMatching(/^\/session\//));
+    for (const label of ['Start', 'Edit', 'Copy', 'Delete']) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+    await fireEvent.press(screen.getByTestId(`open-${id}`));
+    expect(mockRouter.push).toHaveBeenCalledWith(`/plan/${id}`);
   });
 
   it('leaves the advice to the notifications page', async () => {

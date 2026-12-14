@@ -17,7 +17,6 @@ export default function PlansScreen() {
   const activeSessionId = useStore((s) => s.activeSessionId);
   const sessions = useStore((s) => s.sessions);
   const createPlan = useStore((s) => s.createPlan);
-  const startSession = useStore((s) => s.startSession);
   const discardSession = useStore((s) => s.discardSession);
   const walk = useStore((s) => s.walk);
   const activeWalk = useStore((s) => s.activeWalk);
@@ -43,17 +42,6 @@ export default function PlansScreen() {
   function handleAddWalk() {
     addWalk();
     router.push('/walk' as Href);
-  }
-
-  /*
-   * An empty plan starts like any other.
-   *
-   * This used to refuse, which was wrong: turning up at the gym and building the session as you
-   * go is a normal way to train. The session screen can add exercises live.
-   */
-  function handleStart(planId: string) {
-    const id = startSession(planId);
-    if (id) router.push(`/session/${id}`);
   }
 
   return (
@@ -97,12 +85,22 @@ export default function PlansScreen() {
           {plans.length === 0 ? (
             <Empty
               title="No training days yet"
-              hint="Each plan is one day of your week - Push, Pull, Legs, or whatever suits you. Add one below, then start it at the gym."
+              hint="Each plan is one day of your week - Push, Pull, Legs, or whatever suits you. Add one below, then open it at the gym to start."
             />
           ) : null}
+          {/*
+            * A card is a link and nothing else. Starting, editing and deleting are all on the
+            * plan's own page, where you can see the thing you are doing it to.
+            */}
           {plans.map((plan) => (
-            <Card key={plan.id}>
-              <Pressable onPress={() => router.push(`/plan/${plan.id}`)}>
+            <Pressable
+              key={plan.id}
+              accessibilityRole="button"
+              onPress={() => router.push(`/plan/${plan.id}`)}
+              testID={`open-${plan.id}`}
+              style={({ pressed }) => pressed && { opacity: 0.7 }}
+            >
+              <Card>
                 <View style={s.planHeader}>
                   <Text style={[s.planName, { flex: 1 }]}>{WEEKDAY_LABEL[plan.day]}</Text>
                   <Ionicons name="chevron-forward" size={20} color={theme.color.textFaint} />
@@ -112,27 +110,8 @@ export default function PlansScreen() {
                     {plan.items.map((i) => exerciseName(i.exerciseId)).join(' · ')}
                   </Body>
                 ) : null}
-              </Pressable>
-
-              {/*
-                * One button, because there is only one thing you come to this screen to do.
-                *
-                * Edit went because tapping the card already opens the editor, and a card that is
-                * a link does not need a button saying so. Copy went because it made an unnamed
-                * duplicate on a day that already had a plan, which is a mess to undo and was
-                * almost never what anyone meant. Delete went to the plan's own page, where you
-                * have the thing in front of you and can see what you are throwing away - next to
-                * a red button on a list is the wrong place to make that decision.
-                */}
-              <View style={s.planActions}>
-                <Button
-                  label="Start"
-                  onPress={() => handleStart(plan.id)}
-                  style={{ flex: 1 }}
-                  testID={`start-${plan.id}`}
-                />
-              </View>
-            </Card>
+              </Card>
+            </Pressable>
           ))}
           {/* Gone once all seven days are planned. */}
           {free.length > 0 ? (
