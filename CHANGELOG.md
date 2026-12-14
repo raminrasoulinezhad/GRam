@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.53] - 2026-12-13
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **"Erase all data" moved into Settings, Backup and transfer**, at the end of the section.
+
 ## [1.10.52] - 2026-12-13
 
 Storage schema **v8**, unchanged.

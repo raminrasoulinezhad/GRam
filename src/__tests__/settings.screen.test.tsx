@@ -207,9 +207,17 @@ describe('erasing everything', () => {
     store().endSession(sessionId);
   }
 
+  it('sits in the backup section, out of reach until that is opened', async () => {
+    await renderScreen(<SettingsScreen />);
+    expect(screen.queryByTestId('erase')).toBeNull();
+    await toggle('backup');
+    expect(screen.getByTestId('erase')).toBeTruthy();
+  });
+
   it('asks before doing anything', async () => {
     someHistory();
     await renderScreen(<SettingsScreen />);
+    await toggle('backup');
 
     await fireEvent.press(screen.getByTestId('erase'));
     expect(dialogOpen()).toBe(true);
@@ -220,6 +228,7 @@ describe('erasing everything', () => {
     // The one action in the app that cannot be undone, so backing out has to actually back out.
     someHistory();
     await renderScreen(<SettingsScreen />);
+    await toggle('backup');
 
     await fireEvent.press(screen.getByTestId('erase'));
     await cancelDialog();
@@ -236,6 +245,7 @@ describe('erasing everything', () => {
     someHistory();
     store().updateProfile({ displayName: 'Sam' });
     await renderScreen(<SettingsScreen />);
+    await toggle('backup');
 
     await fireEvent.press(screen.getByTestId('erase'));
     await confirmDialog();
@@ -248,6 +258,7 @@ describe('erasing everything', () => {
     someHistory();
     store().updateProfile({ displayName: 'Sam' });
     await renderScreen(<SettingsScreen />);
+    await toggle('backup');
 
     await fireEvent.press(screen.getByTestId('erase'));
     await typeConfirmation('Sammy');
@@ -260,6 +271,7 @@ describe('erasing everything', () => {
     // The name is optional above. A gate that vanishes when a field is blank is not a gate.
     someHistory();
     await renderScreen(<SettingsScreen />);
+    await toggle('backup');
 
     await fireEvent.press(screen.getByTestId('erase'));
     expect(screen.getByText('Type ERASE to confirm')).toBeTruthy();
@@ -274,6 +286,7 @@ describe('erasing everything', () => {
     someHistory();
     store().updateProfile({ displayName: 'Sam', birthDate: '1990-06-14' });
     await renderScreen(<SettingsScreen />);
+    await toggle('backup');
 
     await fireEvent.press(screen.getByTestId('erase'));
     // Case and stray spaces do not matter. Proving it was deliberate does.

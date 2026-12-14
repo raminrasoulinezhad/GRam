@@ -160,6 +160,13 @@ export default function SettingsScreen() {
         </Section>
         <Section {...section('backup')} title="Backup and transfer" icon="cloud-upload-outline">
           <BackupCard />
+          <Button
+            label="Erase all data"
+            variant="danger"
+            testID="erase"
+            style={s.erase}
+            onPress={() => void handleReset()}
+          />
         </Section>
         {/*
           * Below the settings and above About: it is not a setting, and the version number
@@ -172,8 +179,6 @@ export default function SettingsScreen() {
         <Section {...section('about')} title="About" icon="information-circle-outline">
           <ShareCard />
         </Section>
-
-        <Button label="Erase all data" variant="danger" testID="erase" onPress={() => void handleReset()} />
       </ScrollView>
     </Screen>
   );
@@ -231,6 +236,7 @@ const s = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: theme.space(3), minHeight: 36 },
   sectionBody: { marginTop: theme.space(3) },
   hidden: { display: 'none' },
+  erase: { marginTop: theme.space(3) },
   row: { flexDirection: 'row', gap: theme.space(1.5), alignItems: 'center' },
   // Presets and stepper share a line; a little more gap so the field is not crowded by chips.
   restRow: { gap: theme.space(2) },
