@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { disconnectDropbox, isDropboxConnected } from '@/lib/dropbox';
 import { formatDuration } from '@/lib/format';
 import { useStore } from '@/store/useStore';
 import { Button, Card, Chip, Dim, H2, NumberField, Screen } from '@/ui/components';
@@ -57,7 +58,7 @@ export default function SettingsScreen() {
     const ok = await confirm({
       title: 'Erase everything?',
       message:
-        'Your profile, plans and every logged workout will be deleted from this device. This cannot be undone.',
+        'Your profile, plans and every logged workout will be deleted from this device. This cannot be undone. Backups you have already saved are kept, and Dropbox is disconnected.',
       confirmLabel: 'Erase',
       destructive: true,
       requireText: {
@@ -69,7 +70,10 @@ export default function SettingsScreen() {
         placeholder: eraseWord === '' ? 'ERASE' : eraseWord,
       },
     });
-    if (ok) resetAll();
+    if (!ok) return;
+    // First, or the empty app would be uploaded over the backup this promises to keep.
+    if (isDropboxConnected()) disconnectDropbox();
+    resetAll();
   }
   return (
     <Screen>

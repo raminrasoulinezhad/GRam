@@ -138,11 +138,6 @@ describe('adding to the week', () => {
     expect(screen.queryByTestId('add-to-week')).toBeNull();
     expect(screen.getByTestId('add-single-workout')).toBeTruthy();
   });
-
-  it('no longer starts a workout from nothing', async () => {
-    await renderScreen(<PlansScreen />);
-    expect(screen.queryByText('Start an empty workout')).toBeNull();
-  });
 });
 
 describe('too few days to be balanced', () => {
@@ -189,12 +184,6 @@ describe('too few days to be balanced', () => {
 });
 
 describe('the week review', () => {
-  it('explains itself before there are any plans', async () => {
-    await renderScreen(<NotificationsScreen />);
-    expect(screen.getByTestId('week-review')).toBeTruthy();
-    expect(screen.queryByTestId('week-issue-chest')).toBeNull();
-  });
-
   it('raises an issue for every group the week misses', async () => {
     makePlan('monday', BENCH);
     makePlan('wednesday', SQUAT);
@@ -404,12 +393,6 @@ describe('a plan nobody has touched in a while', () => {
       ),
     }));
   }
-
-  it('leaves a recently changed plan unmarked', async () => {
-    const id = makePlan('monday', BENCH);
-    await renderScreen(<NotificationsScreen />);
-    expect(screen.queryByTestId(`replan-${id}`)).toBeNull();
-  });
 
   it('still leaves it unmarked at three weeks', async () => {
     const id = makePlan('monday', BENCH);

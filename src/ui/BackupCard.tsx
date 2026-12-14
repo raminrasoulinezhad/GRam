@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import {
@@ -35,7 +35,7 @@ import {
 } from '@/lib/directory';
 import { useStore } from '@/store/useStore';
 import { formatDate } from '@/lib/format';
-import { canPickFile, copyText, exportText, pickTextFile } from '@/lib/transfer';
+import { canPickFile, exportText, pickTextFile } from '@/lib/transfer';
 import { Body, Button, Dim } from './components';
 import { useConfirm } from './confirm';
 import { Bullets, DropboxBackup } from './DropboxBackup';
@@ -525,52 +525,4 @@ const s = StyleSheet.create({
     marginBottom: theme.space(2),
   },
   step: { color: theme.color.textDim, marginTop: theme.space(1), lineHeight: 20 },
-  textHead: { flexDirection: 'row', alignItems: 'center', gap: theme.space(2) },
-  filename: { color: theme.color.text, fontSize: theme.font.small, fontWeight: '700' },
-  textArea: {
-    marginTop: theme.space(3),
-    minHeight: 140,
-    maxHeight: 240,
-    padding: theme.space(3),
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: theme.color.border,
-    color: theme.color.textDim,
-    fontSize: theme.font.tiny,
-    fontFamily: Platform.OS === 'web' ? 'monospace' : undefined,
-  },
-  pasteArea: { minHeight: 200, color: theme.color.text },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' },
-  sheet: {
-    maxHeight: '80%',
-    backgroundColor: theme.color.bg,
-    borderTopLeftRadius: theme.radius.lg,
-    borderTopRightRadius: theme.radius.lg,
-    borderTopWidth: 1,
-    borderColor: theme.color.border,
-    overflow: 'hidden',
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space(3),
-    paddingHorizontal: theme.space(4),
-    paddingVertical: theme.space(3),
-    borderBottomWidth: 1,
-    borderBottomColor: theme.color.border,
-    backgroundColor: theme.color.surface,
-  },
-  sheetTitle: { color: theme.color.text, fontSize: theme.font.h3, fontWeight: '700' },
-  sheetBody: { padding: theme.space(4), gap: theme.space(3) },
-  close: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: theme.color.border,
-  },
 });

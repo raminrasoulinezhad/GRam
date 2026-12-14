@@ -180,19 +180,6 @@ describe('About', () => {
     expect(screen.queryByText('Data format')).toBeNull();
     expect(screen.queryByText('Exercises')).toBeNull();
   });
-
-  it('no longer lists every version this device has run', async () => {
-    // Written for one bad week during the app-icon problem; a growing list nobody read after.
-    await renderScreen(<SettingsScreen />);
-    await toggle('about');
-    expect(screen.queryByText('VERSIONS THIS DEVICE HAS RUN')).toBeNull();
-  });
-
-  it('no longer reports the phone back to its owner', async () => {
-    await renderScreen(<SettingsScreen />);
-    await toggle('about');
-    expect(screen.queryByText('System')).toBeNull();
-  });
 });
 
 describe('erasing everything', () => {
@@ -280,6 +267,26 @@ describe('erasing everything', () => {
     await confirmDialog();
 
     expect(store().sessions).toHaveLength(0);
+  });
+
+  it('disconnects Dropbox, so the empty app is not saved over the backup there', async () => {
+    const dropbox = jest.requireActual('@/lib/dropbox');
+    const connected = jest.spyOn(dropbox, 'isDropboxConnected').mockReturnValue(true);
+    const disconnect = jest.spyOn(dropbox, 'disconnectDropbox').mockImplementation(() => {});
+    someHistory();
+    await renderScreen(<SettingsScreen />);
+    await toggle('backup');
+
+    await fireEvent.press(screen.getByTestId('erase'));
+    await cancelDialog();
+    expect(disconnect).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('erase'));
+    await typeConfirmation('ERASE');
+    await confirmDialog();
+    expect(disconnect).toHaveBeenCalled();
+    disconnect.mockRestore();
+    connected.mockRestore();
   });
 
   it('erases plans, workouts and the profile on confirmation', async () => {

@@ -83,6 +83,19 @@ describe('no control is nested inside another', () => {
     expect(nestedControls(screen.toJSON())).toEqual([]);
   });
 
+  it.each<[string, () => React.ComponentType]>([
+    ['My week', () => require('../../app/(tabs)/index').default],
+    ['Notifications', () => require('../../app/notifications').default],
+    ['Settings', () => require('../../app/settings').default],
+  ])('holds for %s', async (_name, load) => {
+    store().addPlanItem(store().createPlan('monday'), BENCH);
+    store().addPlanItem(store().createPlan('tuesday'), BENCH);
+    store().addWalk();
+    const Page = load();
+    await renderScreen(<Page />);
+    expect(nestedControls(screen.toJSON())).toEqual([]);
+  });
+
   it('would catch the regression it was written for', async () => {
     // Guards the guard: a deliberately nested pair must be reported, otherwise the assertions
     // above would pass for the wrong reason.

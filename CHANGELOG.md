@@ -6,6 +6,15 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.55] - 2026-12-13
+
+Storage schema **v8**, unchanged.
+
+### Fixed
+
+- **Erase all data no longer empties your Dropbox backup.** It used to upload the empty app over the saved file two seconds later. Erasing now disconnects Dropbox and leaves the file there.
+- **Connecting Dropbox on a new, empty phone no longer overwrites the backup already there.** An app with no plans, workouts or walk is never uploaded.
+
 ## [1.10.54] - 2026-12-13
 
 Storage schema **v8**, unchanged.

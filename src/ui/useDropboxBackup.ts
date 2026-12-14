@@ -22,10 +22,18 @@ export function useDropboxStatus(): DropboxStatus {
   return useSyncExternalStore(subscribeDropbox, getDropboxStatus);
 }
 
-/** Builds the backup from the current data and uploads it. */
-export async function saveToDropbox(): Promise<UploadResult> {
+/**
+ * Builds the backup from the current data and uploads it.
+ *
+ * Never an empty one. The upload replaces the single file that is there, and an app with nothing
+ * in it is usually a new phone whose owner is about to want that file.
+ */
+export async function saveToDropbox(): Promise<UploadResult | 'empty'> {
   const { exportState, recordExport } = useStore.getState();
   const state = exportState();
+  if (!state.plans.length && !state.sessions.length && !state.walk && !state.walkLog.length) {
+    return 'empty';
+  }
   const now = Date.now();
   const text = serialiseBackup(buildBackup(state, Constants.expoConfig?.version ?? '0.0.0', now));
   const result = await uploadToDropbox(text);
