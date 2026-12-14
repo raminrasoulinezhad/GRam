@@ -160,8 +160,8 @@ describe('plan editor', () => {
   });
 
   it('starts an empty plan rather than refusing', async () => {
-    // Consistent with "Start an empty workout" on the Plans screen: turning up and building the
-    // session as you go is normal training, and the session screen can add exercises live.
+    // Turning up and building the session as you go is normal training, and the session screen
+    // can add exercises live.
     makePlan();
     await renderScreen(<PlanEditorScreen />);
 

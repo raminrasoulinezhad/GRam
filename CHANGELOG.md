@@ -6,6 +6,18 @@ versions follow [Semantic Versioning](https://semver.org).
 Each entry notes its **storage schema version**. Upgrading between any two releases preserves
 all plans and logged workouts — see [docs/RELEASING.md](docs/RELEASING.md).
 
+## [1.10.52] - 2026-12-13
+
+Storage schema **v8**, unchanged.
+
+### Changed
+
+- **"Add to my week" asks only which day.** Weird walking has its own button, "Add a single workout", under the week box. It shows until the walk is added.
+
+### Removed
+
+- "Start an empty workout" on My week.
+
 ## [1.10.51] - 2026-12-13
 
 Storage schema **v8**, unchanged.

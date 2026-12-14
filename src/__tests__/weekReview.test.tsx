@@ -101,10 +101,9 @@ describe('adding to the week', () => {
     expect(labels).toEqual([...Array(days).fill('Start'), 'Add to my week']);
   });
 
-  it('asks which kind, then which day, then opens the new day', async () => {
+  it('asks only which day, then opens it', async () => {
     await renderScreen(<PlansScreen />);
     await fireEvent.press(screen.getByTestId('add-to-week'));
-    await fireEvent.press(screen.getByTestId('add-day-plan'));
     await fireEvent.press(screen.getByTestId('add-thursday'));
 
     expect(store().plans.map((p) => p.day)).toEqual(['thursday']);
@@ -116,28 +115,33 @@ describe('adding to the week', () => {
     makePlan('monday', BENCH);
     await renderScreen(<PlansScreen />);
     await fireEvent.press(screen.getByTestId('add-to-week'));
-    await fireEvent.press(screen.getByTestId('add-day-plan'));
 
     expect(screen.queryByTestId('add-monday')).toBeNull();
     expect(screen.getByTestId('add-sunday')).toBeTruthy();
   });
 
-  it('will not add a second walk over the one already there', async () => {
-    store().addWalk();
-    const walk = store().walk;
+  it('offers a single workout outside the week box', async () => {
     await renderScreen(<PlansScreen />);
-    await fireEvent.press(screen.getByTestId('add-to-week'));
-    await fireEvent.press(screen.getByTestId('add-walk-button'));
-
-    expect(store().walk).toBe(walk);
-    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(within(screen.getByTestId('single-workouts')).getByTestId('add-single-workout')).toBeTruthy();
+    expect(within(screen.getByTestId('work-days')).queryByTestId('add-single-workout')).toBeNull();
   });
 
-  it('goes away once every day and the walk are in', async () => {
-    for (const day of WEEKDAYS) makePlan(day, BENCH);
+  it('stops offering it once the walk is there', async () => {
     store().addWalk();
     await renderScreen(<PlansScreen />);
+    expect(screen.queryByTestId('add-single-workout')).toBeNull();
+  });
+
+  it('stops offering days once all seven are planned', async () => {
+    for (const day of WEEKDAYS) makePlan(day, BENCH);
+    await renderScreen(<PlansScreen />);
     expect(screen.queryByTestId('add-to-week')).toBeNull();
+    expect(screen.getByTestId('add-single-workout')).toBeTruthy();
+  });
+
+  it('no longer starts a workout from nothing', async () => {
+    await renderScreen(<PlansScreen />);
+    expect(screen.queryByText('Start an empty workout')).toBeNull();
   });
 });
 

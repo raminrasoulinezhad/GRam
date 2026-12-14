@@ -18,14 +18,13 @@ export default function PlansScreen() {
   const sessions = useStore((s) => s.sessions);
   const createPlan = useStore((s) => s.createPlan);
   const startSession = useStore((s) => s.startSession);
-  const startEmptySession = useStore((s) => s.startEmptySession);
   const discardSession = useStore((s) => s.discardSession);
   const walk = useStore((s) => s.walk);
   const activeWalk = useStore((s) => s.activeWalk);
   const addWalk = useStore((s) => s.addWalk);
   const startWalk = useStartWalk();
-  /** Which question the Add sheet is on, or null while it is closed. */
-  const [adding, setAdding] = useState<'what' | 'day' | null>(null);
+  /** Whether the sheet that asks for a day is open. */
+  const [addingDay, setAddingDay] = useState(false);
 
   /*
    * Derived from the sessions rather than looked up by the pointer, so a workout outlives
@@ -37,12 +36,11 @@ export default function PlansScreen() {
   const free = WEEKDAYS.filter((d) => !used.has(d));
 
   function handleCreate(day: Weekday) {
-    setAdding(null);
+    setAddingDay(false);
     router.push(`/plan/${createPlan(day)}`);
   }
 
   function handleAddWalk() {
-    setAdding(null);
     addWalk();
     router.push('/walk' as Href);
   }
@@ -50,9 +48,8 @@ export default function PlansScreen() {
   /*
    * An empty plan starts like any other.
    *
-   * This used to refuse, which was inconsistent - "Start an empty workout" sits right below and
-   * does exactly that - and wrong: turning up at the gym and building the session as you go is
-   * a normal way to train. The session screen can add exercises live.
+   * This used to refuse, which was wrong: turning up at the gym and building the session as you
+   * go is a normal way to train. The session screen can add exercises live.
    */
   function handleStart(planId: string) {
     const id = startSession(planId);
@@ -97,7 +94,7 @@ export default function PlansScreen() {
 
         <View style={[s.group, s.bordered]} testID="work-days">
           <Text style={s.groupLabel}>WORK DAYS</Text>
-          {plans.length === 0 && !walk ? (
+          {plans.length === 0 ? (
             <Empty
               title="No training days yet"
               hint="Each plan is one day of your week - Push, Pull, Legs, or whatever suits you. Add one below, then start it at the gym."
@@ -137,20 +134,20 @@ export default function PlansScreen() {
               </View>
             </Card>
           ))}
-          {/* Gone once there is nothing left to add: seven days planned, and the one walk. */}
-          {free.length > 0 || !walk ? (
+          {/* Gone once all seven days are planned. */}
+          {free.length > 0 ? (
             <Button
               label="Add to my week"
               variant="secondary"
-              onPress={() => setAdding('what')}
+              onPress={() => setAddingDay(true)}
               testID="add-to-week"
             />
           ) : null}
         </View>
 
-        {walk ? (
-          <View style={s.group} testID="single-workouts">
-            <Text style={s.groupLabel}>SINGLE WORKOUTS</Text>
+        <View style={s.group} testID="single-workouts">
+          <Text style={s.groupLabel}>SINGLE WORKOUTS</Text>
+          {walk ? (
             <Card style={activeWalk ? s.walkLive : undefined}>
               <Pressable
                 onPress={() => router.push((activeWalk ? '/walk-run' : '/walk') as Href)}
@@ -172,47 +169,21 @@ export default function PlansScreen() {
                 />
               </View>
             </Card>
-          </View>
-        ) : null}
-
-        <Button
-          label="Start an empty workout"
-          variant="ghost"
-          onPress={() => router.push(`/session/${startEmptySession()}`)}
-        />
+          ) : (
+            // Weird walking is the only kind there is, and one is the most there can be, so there
+            // is nothing to ask and no button once it is here.
+            <Button
+              label="Add a single workout"
+              variant="secondary"
+              onPress={handleAddWalk}
+              testID="add-single-workout"
+            />
+          )}
+        </View>
       </ScrollView>
 
-      {adding === 'what' ? (
-        <Sheet title="What are you adding?" onClose={() => setAdding(null)} testID="add-sheet">
-          <View style={s.choices}>
-            <Button
-              label="Day plan"
-              variant="secondary"
-              disabled={free.length === 0}
-              onPress={() => setAdding('day')}
-              testID="add-day-plan"
-            />
-            <Dim>
-              {free.length > 0
-                ? 'A list of exercises for one day of the week.'
-                : 'Every day of the week has a plan.'}
-            </Dim>
-            <Button
-              label="Single workout: Weird walking"
-              variant="secondary"
-              disabled={walk !== null}
-              onPress={handleAddWalk}
-              testID="add-walk-button"
-            />
-            <Dim>
-              {walk ? 'Already in your week.' : 'One treadmill walk, not tied to a weekday.'}
-            </Dim>
-          </View>
-        </Sheet>
-      ) : null}
-
-      {adding === 'day' ? (
-        <Sheet title="Which day?" onClose={() => setAdding(null)} testID="add-day-sheet">
+      {addingDay ? (
+        <Sheet title="Which day?" onClose={() => setAddingDay(false)} testID="add-day-sheet">
           <View style={s.choices}>
             {free.map((day) => (
               <Button
